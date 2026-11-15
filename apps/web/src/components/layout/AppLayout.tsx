@@ -30,6 +30,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
             )}
           </Link>
           <div className="flex items-center gap-4">
+            <Link to="/vorlagen" className="text-body-sm text-neutral-600 hover:text-primary-700 transition-colors duration-base">
+              Vorlagen
+            </Link>
             {user?.role === 'admin' && (
               <Link to="/exercises" className="text-body-sm text-neutral-600 hover:text-primary-700 transition-colors duration-base">
                 Übungs-Bibliothek

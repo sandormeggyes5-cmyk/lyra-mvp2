@@ -45,6 +45,40 @@ export interface Exercise {
   practiceId?: string | null;
 }
 
+// Programmvorlage (TASK_VORLAGEN.md, Teil B). Inhalt, keine Empfehlung:
+// wird nie automatisch einer Patientin/einem Patienten zugeordnet.
+export interface ProgramTemplateItem {
+  id: string;
+  exerciseId: string;
+  exercise: Exercise;
+  sets: number;
+  reps: number;
+  holdSeconds: number | null;
+  frequencyPerWeek: number;
+  order: number;
+  noteDe: string | null;
+}
+
+export interface ProgramTemplate {
+  id: string;
+  titleDe: string;
+  phaseLabelDe: string | null;
+  groupKey: string;
+  phaseOrder: number;
+  bodyRegion: string;
+  descriptionDe: string;
+  progressionNoteDe: string | null;
+  durationDays: number | null;
+  isSystem: boolean;
+  practiceId: string | null;
+  isValidated: boolean;
+  validatedBy: string | null;
+  validatedAt: string | null;
+  sourceNote: string | null;
+  archivedAt: string | null;
+  items: ProgramTemplateItem[];
+}
+
 export interface ExerciseTaxonomy {
   bodyRegions: string[];
   exerciseTypes: string[];

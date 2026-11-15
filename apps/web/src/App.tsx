@@ -8,6 +8,7 @@ import { PatientDetailPage } from './pages/PatientDetailPage.tsx';
 import { PatientPortalPage } from './pages/PatientPortalPage.tsx';
 import { ProgramBuilderPage } from './pages/ProgramBuilderPage.tsx';
 import { ExerciseLibraryPage } from './pages/ExerciseLibraryPage.tsx';
+import { PracticeContentPage } from './pages/PracticeContentPage.tsx';
 import { Spinner } from './components/ui/Spinner.tsx';
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -44,6 +45,7 @@ function AppRoutes() {
       <Route path="/patients/:patientId/programs/new" element={<ProtectedRoute><ProgramBuilderPage mode="create" /></ProtectedRoute>} />
       <Route path="/programs/:programId/edit" element={<ProtectedRoute><ProgramBuilderPage mode="edit" /></ProtectedRoute>} />
       <Route path="/exercises" element={<AdminRoute><ExerciseLibraryPage /></AdminRoute>} />
+      <Route path="/vorlagen" element={<ProtectedRoute><PracticeContentPage /></ProtectedRoute>} />
       <Route path="/p/:token" element={<PatientPortalPage />} />
       <Route path="*" element={<Placeholder title="404 — Seite nicht gefunden" />} />
     </Routes>
