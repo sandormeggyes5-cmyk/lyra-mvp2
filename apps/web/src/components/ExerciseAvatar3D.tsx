@@ -63,7 +63,10 @@ type BlenderExerciseKey =
   | 'supine-chin-tuck'
   | 'butterfly-stretch'
   | 'quadruped-rock'
-  | 'sumo-squat';
+  | 'sumo-squat'
+  | 'standing-hip-abduction'
+  | 'single-leg-stance'
+  | 'single-leg-stance-head-turn';
 type ExerciseKey = 'push-up' | 'jogging' | 'circle-crunch' | 'squat' | BlenderExerciseKey;
 
 // Körpertyp-/Haltungsvariante desselben Bewegungsablaufs — z. B. dieselbe
@@ -437,6 +440,30 @@ const EXERCISES: Record<ExerciseKey, ExerciseConfig> = {
     variants: { standard: '/avatars/sumo-squat.fbx' },
     defaultVariant: 'standard',
   },
+  'standing-hip-abduction': {
+    label: 'Hüftabduktion im Stand',
+    cameraPos: [72, 121, 360],
+    cameraTarget: [0, 85, 0],
+    tips: ['Gewicht aufs Standbein, Knie locker', 'Gestrecktes Bein seitlich wegführen, Fußspitze zeigt nach vorn', 'Becken bleibt waagerecht, Oberkörper aufrecht'],
+    variants: { standard: '/avatars/standing-hip-abduction.fbx' },
+    defaultVariant: 'standard',
+  },
+  'single-leg-stance': {
+    label: 'Einbeinstand',
+    cameraPos: [228, 121, 276],
+    cameraTarget: [0, 85, 0],
+    tips: ['Blick auf einen festen Punkt', 'Standbein stabil, Knie nicht durchdrücken', 'Hüfte bleibt gerade, kleine Ausgleichsbewegungen sind normal'],
+    variants: { standard: '/avatars/single-leg-stance.fbx' },
+    defaultVariant: 'standard',
+  },
+  'single-leg-stance-head-turn': {
+    label: 'Einbeinstand mit Kopfdrehung',
+    cameraPos: [108, 127, 324],
+    cameraTarget: [0, 85, 0],
+    tips: ['Sicher auf einem Bein stehen, Hände an der Hüfte', 'Kopf langsam nach links und rechts drehen', 'Bei Unsicherheit in der Nähe einer Wand üben'],
+    variants: { standard: '/avatars/single-leg-stance-head-turn.fbx' },
+    defaultVariant: 'standard',
+  },
 };
 
 function resolveAvatarPath(config: ExerciseConfig, bodyType: BodyType): string {
@@ -607,6 +634,9 @@ const EXERCISE_NAME_TO_KEY: Record<string, ExerciseKey> = {
   'Schmetterlingsdehnung': 'butterfly-stretch',
   'Beckenschaukel im Vierfüßler': 'quadruped-rock',
   'Sumo-Kniebeuge': 'sumo-squat',
+  'Hüftabduktion im Stand': 'standing-hip-abduction',
+  'Einbeinstand': 'single-leg-stance',
+  'Einbeinstand mit Kopfdrehung': 'single-leg-stance-head-turn',
 };
 
 function getExerciseKey(name: string): ExerciseKey | null {
