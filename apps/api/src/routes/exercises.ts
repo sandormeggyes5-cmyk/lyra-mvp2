@@ -1,11 +1,29 @@
 import { Router, type Request, type Response } from 'express';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth, requireRole, type AuthRequest } from '../middleware/requireAuth.js';
+import {
+  BODY_REGIONS,
+  DIFFICULTY_MAX,
+  DIFFICULTY_MIN,
+  EQUIPMENT,
+  EXERCISE_TYPES,
+  POSITIONS,
+} from '../lib/exerciseTaxonomy.js';
+import { parseValidationBody, validationFromBody, type ValidationBody } from '../lib/validation.js';
 
 const router = Router();
 router.use(requireAuth);
 
 const ADAPTATION_CATEGORIES = ['haltung', 'koerperbau', 'beweglichkeit', 'hilfsmittel', 'schonung'];
+
+// Mandantentrennung für Übungen: sichtbar sind die geteilte Bibliothek
+// (isSystem: true) und die eigenen praxiseigenen Übungen. Übungen anderer
+// Praxen tauchen nirgends auf — auch nicht als 403, sondern als 404, damit
+// nichts über ihre Existenz verraten wird.
+function visibleToPractice(practiceId: string): Prisma.ExerciseWhereInput {
+  return { OR: [{ isSystem: true }, { practiceId }] };
+}
 
 // GET /api/v1/exercises?bodyRegion=Knie&difficulty=2&includeUnvalidated=true
 //
@@ -15,12 +33,14 @@ const ADAPTATION_CATEGORIES = ['haltung', 'koerperbau', 'beweglichkeit', 'hilfsm
 // der Therapeut sie im UI bewusst einblenden kann (Toggle "Ungeprüfte
 // anzeigen"). isValidated ist immer Teil der Response.
 router.get('/', async (req: Request, res: Response) => {
+  const { practiceId } = (req as AuthRequest).authUser;
   const { bodyRegion, difficulty, includeUnvalidated } = req.query as Record<string, string>;
   const validationFilter = includeUnvalidated === 'true' ? {} : { isValidated: true };
+  const baseFilter: Prisma.ExerciseWhereInput = { ...visibleToPractice(practiceId), ...validationFilter };
 
   const exercises = await prisma.exercise.findMany({
     where: {
-      ...validationFilter,
+      ...baseFilter,
       ...(bodyRegion ? { bodyRegion } : {}),
       ...(difficulty ? { difficulty: parseInt(difficulty) } : {}),
     },
@@ -30,7 +50,7 @@ router.get('/', async (req: Request, res: Response) => {
   // Alle verfügbaren Körperregionen für Filter zurückgeben (nur aus der
   // gerade sichtbaren Menge, damit die Auswahl keine leeren Regionen zeigt)
   const bodyRegions = await prisma.exercise.findMany({
-    where: validationFilter,
+    where: baseFilter,
     distinct: ['bodyRegion'],
     select: { bodyRegion: true },
     orderBy: { bodyRegion: 'asc' },
@@ -40,6 +60,223 @@ router.get('/', async (req: Request, res: Response) => {
     exercises,
     meta: { bodyRegions: bodyRegions.map(e => e.bodyRegion) },
   });
+});
+
+// Wertelisten für das Formular "Eigene Übung anlegen".
+// Muss vor GET /:id stehen, sonst wird "taxonomy" als ID gelesen.
+router.get('/taxonomy', (_req: Request, res: Response) => {
+  res.json({
+    bodyRegions: BODY_REGIONS,
+    exerciseTypes: EXERCISE_TYPES,
+    positions: POSITIONS,
+    equipment: EQUIPMENT,
+    difficulty: { min: DIFFICULTY_MIN, max: DIFFICULTY_MAX },
+  });
+});
+
+// ── Praxiseigene Übungen ─────────────────────────────────────────────────────
+
+type ExerciseBody = {
+  nameDe?: unknown;
+  descriptionDe?: unknown;
+  bodyRegion?: unknown;
+  exerciseType?: unknown;
+  position?: unknown;
+  equipment?: unknown;
+  difficulty?: unknown;
+  defaultSets?: unknown;
+  defaultReps?: unknown;
+  defaultHoldSeconds?: unknown;
+  videoUrl?: unknown;
+  sourceNote?: unknown;
+  validatedBy?: unknown;
+};
+
+type ExerciseFields = Pick<
+  Prisma.ExerciseUncheckedCreateInput,
+  | 'nameDe' | 'descriptionDe' | 'bodyRegion' | 'exerciseType' | 'position' | 'equipment'
+  | 'difficulty' | 'defaultSets' | 'defaultReps' | 'defaultHoldSeconds' | 'videoUrl' | 'sourceNote'
+>;
+
+const NAME_MAX = 120;
+const DESCRIPTION_MAX = 4000;
+const SOURCE_NOTE_MAX = 500;
+
+function isIntInRange(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+
+function trimmedString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function isOneOf<T extends string>(list: readonly T[], value: unknown): value is T {
+  return typeof value === 'string' && (list as readonly string[]).includes(value);
+}
+
+// Prüft die fachlichen Felder einer praxiseigenen Übung. Felder wie
+// practiceId, isSystem oder isValidated werden bewusst NICHT aus dem Body
+// gelesen — sie setzt ausschließlich der Server.
+function parseExerciseBody(body: ExerciseBody): { data: ExerciseFields } | { error: string } {
+  const nameDe = trimmedString(body.nameDe);
+  const descriptionDe = trimmedString(body.descriptionDe);
+  if (!nameDe || nameDe.length > NAME_MAX) {
+    return { error: `nameDe ist erforderlich (max. ${NAME_MAX} Zeichen)` };
+  }
+  if (!descriptionDe || descriptionDe.length > DESCRIPTION_MAX) {
+    return { error: `descriptionDe ist erforderlich (max. ${DESCRIPTION_MAX} Zeichen)` };
+  }
+  if (!isOneOf(BODY_REGIONS, body.bodyRegion)) {
+    return { error: `bodyRegion muss eine von: ${BODY_REGIONS.join(', ')} sein` };
+  }
+  if (!isOneOf(EXERCISE_TYPES, body.exerciseType)) {
+    return { error: `exerciseType muss eine von: ${EXERCISE_TYPES.join(', ')} sein` };
+  }
+  if (!isOneOf(POSITIONS, body.position)) {
+    return { error: `position muss eine von: ${POSITIONS.join(', ')} sein` };
+  }
+  const equipment = body.equipment ?? [];
+  if (!Array.isArray(equipment) || !equipment.every(e => isOneOf(EQUIPMENT, e))) {
+    return { error: `equipment muss eine Liste aus: ${EQUIPMENT.join(', ')} sein` };
+  }
+  if (!isIntInRange(body.difficulty, DIFFICULTY_MIN, DIFFICULTY_MAX)) {
+    return { error: `difficulty muss eine Ganzzahl zwischen ${DIFFICULTY_MIN} und ${DIFFICULTY_MAX} sein` };
+  }
+  if (!isIntInRange(body.defaultSets, 1, 100) || !isIntInRange(body.defaultReps, 1, 100)) {
+    return { error: 'defaultSets und defaultReps müssen Ganzzahlen zwischen 1 und 100 sein' };
+  }
+  const hold = body.defaultHoldSeconds;
+  if (hold != null && !isIntInRange(hold, 1, 600)) {
+    return { error: 'defaultHoldSeconds muss leer oder eine Ganzzahl zwischen 1 und 600 sein' };
+  }
+  const videoUrl = trimmedString(body.videoUrl);
+  if (videoUrl) {
+    let parsed: URL | null = null;
+    try { parsed = new URL(videoUrl); } catch { /* unten behandelt */ }
+    if (!parsed || parsed.protocol !== 'https:') {
+      return { error: 'videoUrl muss eine https://-Adresse sein' };
+    }
+  }
+  const sourceNote = trimmedString(body.sourceNote);
+  if (sourceNote.length > SOURCE_NOTE_MAX) {
+    return { error: `sourceNote darf höchstens ${SOURCE_NOTE_MAX} Zeichen haben` };
+  }
+
+  return {
+    data: {
+      nameDe,
+      descriptionDe,
+      bodyRegion: body.bodyRegion,
+      exerciseType: body.exerciseType,
+      position: body.position,
+      equipment: [...new Set(equipment as string[])],
+      difficulty: body.difficulty,
+      defaultSets: body.defaultSets,
+      defaultReps: body.defaultReps,
+      defaultHoldSeconds: (hold as number | null | undefined) ?? null,
+      videoUrl: videoUrl || null,
+      sourceNote: sourceNote || null,
+    },
+  };
+}
+
+// POST /api/v1/exercises — praxiseigene Übung anlegen.
+router.post('/', async (req: Request, res: Response) => {
+  const { practiceId, id: userId } = (req as AuthRequest).authUser;
+  const body = req.body as ExerciseBody;
+
+  const parsed = parseExerciseBody(body);
+  if ('error' in parsed) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+  const validation = validationFromBody(body.validatedBy);
+  if ('error' in validation) {
+    res.status(400).json({ error: validation.error });
+    return;
+  }
+
+  const exercise = await prisma.exercise.create({
+    data: {
+      ...parsed.data,
+      ...validation.data,
+      muscleGroups: [],
+      isSystem: false,
+      practiceId,
+      createdById: userId,
+    },
+  });
+
+  res.status(201).json({ exercise });
+});
+
+// Lädt eine praxiseigene Übung der anfragenden Praxis oder null.
+// System-Übungen und Übungen anderer Praxen liefern null.
+async function findOwnExercise(id: string, practiceId: string) {
+  return prisma.exercise.findFirst({ where: { id, isSystem: false, practiceId } });
+}
+
+// PUT /api/v1/exercises/:id — praxiseigene Übung bearbeiten.
+// Inhaltliche Änderungen heben eine bestehende Freigabe auf, außer die
+// Freigabe wird im selben Schritt erneut bestätigt (validatedBy im Body).
+// Bereits verordnete Programme sehen die Änderung sofort — die
+// ProgramSnapshots speichern nur die exerciseId, nicht den Inhalt.
+router.put('/:id', async (req: Request, res: Response) => {
+  const { practiceId } = (req as AuthRequest).authUser;
+  const body = req.body as ExerciseBody;
+
+  const existing = await findOwnExercise(req.params.id, practiceId);
+  if (!existing) {
+    res.status(404).json({ error: 'Übung nicht gefunden' });
+    return;
+  }
+
+  const parsed = parseExerciseBody(body);
+  if ('error' in parsed) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+  const validation = validationFromBody(body.validatedBy);
+  if ('error' in validation) {
+    res.status(400).json({ error: validation.error });
+    return;
+  }
+
+  const exercise = await prisma.exercise.update({
+    where: { id: existing.id },
+    data: { ...parsed.data, ...validation.data },
+  });
+  res.json({ exercise });
+});
+
+// DELETE /api/v1/exercises/:id — praxiseigene Übung löschen.
+// Nur solange sie in keinem Programm, Trainingsprotokoll oder keiner Vorlage steckt;
+// sonst 409, damit keine Verordnungs- oder Trainingshistorie verloren geht.
+router.delete('/:id', async (req: Request, res: Response) => {
+  const { practiceId } = (req as AuthRequest).authUser;
+
+  const existing = await findOwnExercise(req.params.id, practiceId);
+  if (!existing) {
+    res.status(404).json({ error: 'Übung nicht gefunden' });
+    return;
+  }
+
+  const [programUses, logUses] = await Promise.all([
+    prisma.programExercise.count({ where: { exerciseId: existing.id } }),
+    prisma.sessionLog.count({ where: { exerciseId: existing.id } }),
+  ]);
+  if (programUses > 0 || logUses > 0) {
+    res.status(409).json({
+      error: 'Die Übung wird bereits in Programmen verwendet und kann nicht gelöscht werden.',
+    });
+    return;
+  }
+
+  await prisma.$transaction([
+    prisma.exerciseAdaptation.deleteMany({ where: { exerciseId: existing.id } }),
+    prisma.exercise.delete({ where: { id: existing.id } }),
+  ]);
+  res.status(204).end();
 });
 
 // GET /api/v1/exercises/:id?includeUnvalidated=true
@@ -52,7 +289,9 @@ router.get('/:id', async (req: Request, res: Response) => {
   const { practiceId } = (req as AuthRequest).authUser;
   const { includeUnvalidated } = req.query as Record<string, string>;
 
-  const exercise = await prisma.exercise.findUnique({ where: { id: req.params.id } });
+  const exercise = await prisma.exercise.findFirst({
+    where: { id: req.params.id, ...visibleToPractice(practiceId) },
+  });
 
   if (!exercise) {
     res.status(404).json({ error: 'Übung nicht gefunden' });
@@ -85,7 +324,9 @@ router.post('/:id/adaptations', async (req: Request, res: Response) => {
     category?: string;
   };
 
-  const exercise = await prisma.exercise.findUnique({ where: { id: req.params.id } });
+  const exercise = await prisma.exercise.findFirst({
+    where: { id: req.params.id, ...visibleToPractice(practiceId) },
+  });
   if (!exercise) {
     res.status(404).json({ error: 'Übung nicht gefunden' });
     return;
@@ -117,30 +358,24 @@ router.post('/:id/adaptations', async (req: Request, res: Response) => {
   res.status(201).json({ adaptation });
 });
 
-type ValidationBody = { isValidated?: boolean; validatedBy?: string };
-
-// Gemeinsame Prüfung für die beiden Freigabe-Routen unten: liefert die
-// Prisma-Update-Daten oder eine Fehlermeldung für den Client.
-function parseValidationBody(body: ValidationBody): { data: Record<string, unknown> } | { error: string } {
-  if (typeof body.isValidated !== 'boolean') {
-    return { error: 'isValidated (boolean) ist erforderlich' };
-  }
-  if (body.isValidated) {
-    if (!body.validatedBy?.trim()) {
-      return { error: 'validatedBy ist beim Freigeben erforderlich (Name + Qualifikation der prüfenden Person)' };
-    }
-    return { data: { isValidated: true, validatedBy: body.validatedBy.trim(), validatedAt: new Date() } };
-  }
-  return { data: { isValidated: false, validatedBy: null, validatedAt: null } };
-}
-
-// PUT /api/v1/exercises/:id/validation — admin-only.
+// PUT /api/v1/exercises/:id/validation
 // Setzt/entzieht die fachliche Freigabe einer Übung. Erst danach kann sie
 // laut programs.ts verordnet werden.
-router.put('/:id/validation', requireRole('admin'), async (req: Request, res: Response) => {
-  const exercise = await prisma.exercise.findUnique({ where: { id: req.params.id } });
+// - System-Übung: nur admin.
+// - Praxiseigene Übung: alle Therapeut:innen der eigenen Praxis
+//   (Entscheidung in TASK_VORLAGEN.md).
+// - Übung einer anderen Praxis: 404.
+router.put('/:id/validation', async (req: Request, res: Response) => {
+  const { practiceId, role } = (req as AuthRequest).authUser;
+  const exercise = await prisma.exercise.findFirst({
+    where: { id: req.params.id, ...visibleToPractice(practiceId) },
+  });
   if (!exercise) {
     res.status(404).json({ error: 'Übung nicht gefunden' });
+    return;
+  }
+  if (exercise.isSystem && role !== 'admin') {
+    res.status(403).json({ error: 'Keine Berechtigung' });
     return;
   }
 

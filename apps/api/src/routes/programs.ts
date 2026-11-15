@@ -69,6 +69,20 @@ async function assertAdaptationsAreAssignable(
   }
 }
 
+// Mission-kritische Mandantenprüfung für Übungen: praxiseigene Übungen
+// (isSystem: false) dürfen nur von der eigenen Praxis verordnet werden.
+// Ohne diese Prüfung könnte eine Praxis die erratene exerciseId einer fremden
+// Praxisübung verordnen. Die Fehlermeldung ist bewusst dieselbe wie bei
+// unbekannten IDs, damit nichts über fremde Übungen verraten wird.
+function assertExercisesBelongToTenant(
+  exercises: { practiceId?: string | null }[],
+  practiceId: string,
+): void {
+  if (exercises.some(e => e.practiceId != null && e.practiceId !== practiceId)) {
+    throw new Error('Eine oder mehrere exerciseIds sind ungültig');
+  }
+}
+
 // Wirft einen Error, wenn eine der übergebenen Übungen fachlich noch nicht
 // freigegeben ist (isValidated: false) — außer der Dev-Bypass ist aktiv.
 function assertExercisesAreValidated(exercises: { nameDe: string; isValidated: boolean }[]): void {
@@ -236,6 +250,7 @@ router.post('/', async (req: Request, res: Response) => {
       return;
     }
     try {
+      assertExercisesBelongToTenant(found, practiceId);
       assertExercisesAreValidated(found);
     } catch (err) {
       res.status(400).json({ error: (err as Error).message });
@@ -390,6 +405,7 @@ router.put('/:id/items', async (req: Request, res: Response) => {
     return;
   }
   try {
+    assertExercisesBelongToTenant(found, practiceId);
     assertExercisesAreValidated(found);
   } catch (err) {
     res.status(400).json({ error: (err as Error).message });
