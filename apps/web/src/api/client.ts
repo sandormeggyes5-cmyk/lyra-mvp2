@@ -40,4 +40,5 @@ export const api = {
   get<T>(path: string)                  { return req<T>(path); },
   post<T>(path: string, body?: unknown) { return req<T>(path, { method: 'POST', body: JSON.stringify(body) }); },
   put<T>(path: string, body?: unknown)  { return req<T>(path, { method: 'PUT',  body: JSON.stringify(body) }); },
+  delete<T>(path: string)               { return req<T>(path, { method: 'DELETE' }); },
 };

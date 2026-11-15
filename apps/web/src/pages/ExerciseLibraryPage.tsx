@@ -252,6 +252,11 @@ function ExerciseRow({
             className="text-body-sm font-medium text-neutral-800 flex items-center gap-1.5 hover:text-primary-700"
           >
             {exercise.nameDe}
+            {!exercise.isSystem && (
+              <span className="inline-flex items-center rounded-full bg-primary-50 text-primary-700 text-[10px] font-semibold px-1.5 py-0.5 uppercase tracking-wide">
+                Praxis
+              </span>
+            )}
             <ValidationBadge isValidated={exercise.isValidated} />
           </button>
           <div className="flex flex-wrap gap-1 mt-1">

@@ -39,6 +39,18 @@ export interface Exercise {
   exerciseType: string;
   position: string;
   equipment: string[];
+  // false = praxiseigene Übung (nur in der eigenen Praxis sichtbar, kein
+  // Avatar, keine Live-Korrektur). Freigabe durch die eigene Praxis.
+  isSystem: boolean;
+  practiceId?: string | null;
+}
+
+export interface ExerciseTaxonomy {
+  bodyRegions: string[];
+  exerciseTypes: string[];
+  positions: string[];
+  equipment: string[];
+  difficulty: { min: number; max: number };
 }
 
 export type AdaptationCategory = 'haltung' | 'koerperbau' | 'beweglichkeit' | 'hilfsmittel' | 'schonung';

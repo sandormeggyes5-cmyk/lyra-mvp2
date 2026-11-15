@@ -6,6 +6,7 @@ import { Spinner } from '../ui/Spinner.tsx';
 import { ExerciseAvatar3D } from '../ExerciseAvatar3D.tsx';
 import { MuscleMap } from '../MuscleMap.tsx';
 import { muscleGroupsMatchRegion, type RegionId } from '../../lib/muscleRegions.ts';
+import { CustomExerciseDialog } from './CustomExerciseDialog.tsx';
 
 interface Props {
   addedExerciseIds: string[];
@@ -37,6 +38,9 @@ export function ExercisePicker({ addedExerciseIds, onAdd }: Props) {
   const [difficulty, setDifficulty] = useState('');
   const [includeUnvalidated, setIncludeUnvalidated] = useState(false);
   const [activeRegion, setActiveRegion] = useState<RegionId | null>(null);
+  const [search, setSearch] = useState('');
+  const [showCreate, setShowCreate] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -57,21 +61,52 @@ export function ExercisePicker({ addedExerciseIds, onAdd }: Props) {
       })
       .catch(() => setError('Übungen konnten nicht geladen werden.'))
       .finally(() => setLoading(false));
-  }, [bodyRegion, difficulty, includeUnvalidated]);
+  }, [bodyRegion, difficulty, includeUnvalidated, reloadKey]);
 
-  // Clientseitiger Filter nach Muskelregion — kombinierbar mit den
-  // serverseitigen Filtern oben, keine Backend-Änderung nötig (Exercise ist
-  // eine praxisübergreifende, geteilte Bibliothek ohne practiceId).
+  // Clientseitige Filter nach Muskelregion und Name — kombinierbar mit den
+  // serverseitigen Filtern oben. Praxiseigene Übungen haben keine
+  // muscleGroups und fallen beim Muskelfilter deshalb heraus; über Suche,
+  // Körperregion und Schwierigkeit sind sie normal auffindbar.
+  const searchLower = search.trim().toLowerCase();
   const visibleExercises = useMemo(() => {
-    if (!activeRegion) return exercises;
-    return exercises.filter((ex) => muscleGroupsMatchRegion(ex.muscleGroups, activeRegion));
-  }, [exercises, activeRegion]);
+    return exercises
+      .filter((ex) => !activeRegion || muscleGroupsMatchRegion(ex.muscleGroups, activeRegion))
+      .filter((ex) => !searchLower || ex.nameDe.toLowerCase().includes(searchLower));
+  }, [exercises, activeRegion, searchLower]);
+
+  // Neue praxiseigene Übung: Liste neu laden und — wenn schon freigegeben —
+  // direkt ins Programm übernehmen. Ungeprüfte wären ohnehin nicht
+  // verordenbar; sie erscheinen über "Ungeprüfte anzeigen".
+  function handleCreated(exercise: Exercise) {
+    setShowCreate(false);
+    setSearch('');
+    if (exercise.isValidated) onAdd(exercise);
+    else setIncludeUnvalidated(true);
+    setReloadKey((k) => k + 1);
+  }
 
   return (
     <div className="flex flex-col gap-3">
       {/* Karte bleibt beim Scrollen oben stehen, die Liste läuft darunter weg. */}
       <div className="sticky top-16 z-10 bg-white pt-3 pb-3 border-b border-neutral-100">
         <MuscleMap mode="interactive" activeRegion={activeRegion} onRegionSelect={setActiveRegion} />
+      </div>
+
+      <div className="flex items-center gap-2">
+        <input
+          type="search"
+          aria-label="Übung suchen"
+          placeholder="Übung suchen …"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="flex-1 min-w-0 rounded-md border border-neutral-300 px-3 py-2 text-body-sm text-neutral-900 placeholder:text-neutral-400 outline-none focus:ring-2 focus:ring-primary-500"
+        />
+        <Button type="button" variant="secondary" onClick={() => setShowCreate(true)} className="text-xs flex-shrink-0">
+          <svg aria-hidden="true" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
+          </svg>
+          Eigene Übung
+        </Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -114,6 +149,11 @@ export function ExercisePicker({ addedExerciseIds, onAdd }: Props) {
                   <div>
                     <p className="text-body-sm font-medium text-neutral-800 flex items-center gap-1.5">
                       {ex.nameDe}
+                      {!ex.isSystem && (
+                        <span className="inline-flex items-center rounded-full bg-primary-50 text-primary-700 text-[10px] font-semibold px-1.5 py-0.5 uppercase tracking-wide">
+                          Praxis
+                        </span>
+                      )}
                       {!ex.isValidated && (
                         <span className="inline-flex items-center rounded-full bg-warning-tint text-warning text-[10px] font-semibold px-1.5 py-0.5 uppercase tracking-wide">
                           Ungeprüft
@@ -128,6 +168,7 @@ export function ExercisePicker({ addedExerciseIds, onAdd }: Props) {
                     )}
                   </div>
                   <Button
+                    type="button"
                     variant={added ? 'secondary' : 'primary'}
                     disabled={added}
                     onClick={() => onAdd(ex)}
@@ -136,7 +177,7 @@ export function ExercisePicker({ addedExerciseIds, onAdd }: Props) {
                     {added ? 'Hinzugefügt' : 'Hinzufügen'}
                   </Button>
                 </div>
-                <ExerciseAvatar3D exerciseName={ex.nameDe} />
+                {ex.isSystem && <ExerciseAvatar3D exerciseName={ex.nameDe} />}
               </li>
             );
           })}
@@ -150,17 +191,48 @@ export function ExercisePicker({ addedExerciseIds, onAdd }: Props) {
               >
                 Ungeprüfte Übungen anzeigen
               </button>
+              <button
+                type="button"
+                onClick={() => setShowCreate(true)}
+                className="text-xs font-medium text-primary-700 underline"
+              >
+                Eigene Übung anlegen
+              </button>
             </li>
           )}
           {exercises.length === 0 && includeUnvalidated && (
-            <li className="text-body-sm text-neutral-400 text-center py-6">Keine Übungen gefunden.</li>
+            <li className="text-body-sm text-neutral-400 text-center py-6 flex flex-col items-center gap-2">
+              <span>Keine Übungen gefunden.</span>
+              <button
+                type="button"
+                onClick={() => setShowCreate(true)}
+                className="text-xs font-medium text-primary-700 underline"
+              >
+                Eigene Übung anlegen
+              </button>
+            </li>
           )}
           {exercises.length > 0 && visibleExercises.length === 0 && (
-            <li className="text-body-sm text-neutral-400 text-center py-6">
-              Keine Übungen für diese Muskelregion.
+            <li className="text-body-sm text-neutral-400 text-center py-6 flex flex-col items-center gap-2">
+              <span>{searchLower ? `Keine Übung „${search.trim()}“ gefunden.` : 'Keine Übungen für diese Muskelregion.'}</span>
+              <button
+                type="button"
+                onClick={() => setShowCreate(true)}
+                className="text-xs font-medium text-primary-700 underline"
+              >
+                Nicht dabei? Eigene Übung anlegen
+              </button>
             </li>
           )}
         </ul>
+      )}
+
+      {showCreate && (
+        <CustomExerciseDialog
+          initialName={search.trim()}
+          onClose={() => setShowCreate(false)}
+          onCreated={handleCreated}
+        />
       )}
     </div>
   );
