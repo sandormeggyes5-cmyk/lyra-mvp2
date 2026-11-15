@@ -17,6 +17,7 @@ vi.mock('../lib/prisma.js', () => ({
     exerciseAdaptation: { findMany: vi.fn(), deleteMany: vi.fn() },
     programExercise: { count: vi.fn() },
     sessionLog: { count: vi.fn() },
+    programTemplateItem: { count: vi.fn() },
     exerciseProgram: { create: vi.fn(), findFirst: vi.fn() },
     $transaction: vi.fn(async (arg: unknown) =>
       typeof arg === 'function' ? (arg as (tx: typeof mockTx) => unknown)(mockTx) : Promise.all(arg as unknown[]),
@@ -92,6 +93,7 @@ const foreignExercise = {
 beforeEach(() => {
   vi.clearAllMocks();
   mockSession(PRACTICE_A);
+  vi.mocked(prisma.programTemplateItem.count).mockResolvedValue(0);
 });
 
 // ── Lesen: Mandantentrennung ────────────────────────────────────────────────
@@ -213,6 +215,19 @@ describe('DELETE /api/v1/exercises/:id', () => {
     const res = await request(app).delete(`/api/v1/exercises/${ownExercise.id}`);
 
     expect(res.status).toBe(409);
+    expect(prisma.exercise.delete).not.toHaveBeenCalled();
+  });
+
+  it('verweigert das Löschen einer Übung, die in einer Vorlage steckt (409)', async () => {
+    vi.mocked(prisma.exercise.findFirst).mockResolvedValue(ownExercise as any);
+    vi.mocked(prisma.programExercise.count).mockResolvedValue(0);
+    vi.mocked(prisma.sessionLog.count).mockResolvedValue(0);
+    vi.mocked(prisma.programTemplateItem.count).mockResolvedValue(1);
+
+    const res = await request(app).delete(`/api/v1/exercises/${ownExercise.id}`);
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatch(/Vorlage/);
     expect(prisma.exercise.delete).not.toHaveBeenCalled();
   });
 

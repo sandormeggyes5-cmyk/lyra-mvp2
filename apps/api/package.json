@@ -12,6 +12,7 @@
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed",
+    "db:seed-templates": "tsx prisma/seed-templates.ts",
     "db:seed:adaptations": "tsx prisma/seed-adaptations.ts",
     "db:backfill-taxonomy": "tsx prisma/backfill-taxonomy.ts",
     "db:backfill-program-startdate": "tsx prisma/backfill-program-startdate.ts",

@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth, type AuthRequest } from '../middleware/requireAuth.js';
-import { unvalidatedExercisesAllowed } from '../lib/featureFlags.js';
+import { programTemplatesEnabled, unvalidatedExercisesAllowed } from '../lib/featureFlags.js';
 import { buildProgramSnapshotContent } from '../lib/programSnapshot.js';
 import type { ProgramStatus, Prisma } from '@prisma/client';
 
@@ -212,13 +212,14 @@ router.get('/:id', async (req: Request, res: Response) => {
 // POST /api/v1/programs
 router.post('/', async (req: Request, res: Response) => {
   const { id: therapistId, practiceId } = (req as AuthRequest).authUser;
-  const { patientId, name, notes, items, startDate, endDate } = req.body as {
+  const { patientId, name, notes, items, startDate, endDate, sourceTemplateId } = req.body as {
     patientId?: string;
     name?: string;
     notes?: string;
     items?: ProgramItemInput[];
     startDate?: string;
     endDate?: string;
+    sourceTemplateId?: string | null;
   };
 
   if (!patientId || !name?.trim()) {
@@ -271,10 +272,33 @@ router.post('/', async (req: Request, res: Response) => {
     return;
   }
 
+  // Herkunft aus einer Vorlage (TASK_VORLAGEN.md, Teil B/C): nur beim
+  // Anlegen, nur System- oder eigene Vorlagen, in production nur freigegebene.
+  // Gleiche Meldung für "unbekannt" und "fremde Praxis".
+  let resolvedSourceTemplateId: string | null = null;
+  if (sourceTemplateId != null && sourceTemplateId !== '') {
+    const template = programTemplatesEnabled() && typeof sourceTemplateId === 'string'
+      ? await prisma.programTemplate.findFirst({
+          where: { id: sourceTemplateId, OR: [{ isSystem: true }, { practiceId }] },
+          select: { id: true, isValidated: true, titleDe: true },
+        })
+      : null;
+    if (!template) {
+      res.status(400).json({ error: 'sourceTemplateId ist ungültig' });
+      return;
+    }
+    if (!template.isValidated && !unvalidatedExercisesAllowed()) {
+      res.status(400).json({ error: `Die Vorlage "${template.titleDe}" ist fachlich noch nicht freigegeben` });
+      return;
+    }
+    resolvedSourceTemplateId = template.id;
+  }
+
   const program = await prisma.$transaction(async tx => {
     const created = await tx.exerciseProgram.create({
       data: {
         patientId,
+        sourceTemplateId: resolvedSourceTemplateId,
         therapistId,
         name: name.trim(),
         notes: notes?.trim() || null,

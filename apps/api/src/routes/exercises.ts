@@ -261,13 +261,20 @@ router.delete('/:id', async (req: Request, res: Response) => {
     return;
   }
 
-  const [programUses, logUses] = await Promise.all([
+  const [programUses, logUses, templateUses] = await Promise.all([
     prisma.programExercise.count({ where: { exerciseId: existing.id } }),
     prisma.sessionLog.count({ where: { exerciseId: existing.id } }),
+    prisma.programTemplateItem.count({ where: { exerciseId: existing.id } }),
   ]);
   if (programUses > 0 || logUses > 0) {
     res.status(409).json({
       error: 'Die Übung wird bereits in Programmen verwendet und kann nicht gelöscht werden.',
+    });
+    return;
+  }
+  if (templateUses > 0) {
+    res.status(409).json({
+      error: 'Die Übung steckt in einer Vorlage. Bitte zuerst aus der Vorlage entfernen.',
     });
     return;
   }

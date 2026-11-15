@@ -35,6 +35,7 @@ model Practice {
   patients           Patient[]
   adaptations        ExerciseAdaptation[]
   exercises          Exercise[]
+  programTemplates   ProgramTemplate[]
 }
 
 // practiceId nullable: better-auth erstellt den User zuerst (ohne Praxis-Kontext),
@@ -58,6 +59,7 @@ model User {
   programSnapshots ProgramSnapshot[]
   consentEvents    PatientConsentEvent[]
   createdExercises Exercise[]            @relation("ExerciseCreatedBy")
+  createdTemplates ProgramTemplate[]     @relation("TemplateCreatedBy")
 }
 
 model Patient {
@@ -145,6 +147,7 @@ model Exercise {
   createdById   String?
   createdBy     User?                 @relation("ExerciseCreatedBy", fields: [createdById], references: [id])
   createdAt     DateTime              @default(now())
+  templateItems ProgramTemplateItem[]
 
   @@index([practiceId])
 }
@@ -172,6 +175,84 @@ model ExerciseProgram {
   updatedBy   User?    @relation("ProgramUpdatedBy", fields: [updatedById], references: [id])
 
   snapshots ProgramSnapshot[]
+
+  // ── Herkunft (TASK_VORLAGEN.md, Teil B/C) ────────────────────────────────
+  // Aus welcher Vorlage das Programm angelegt wurde. Nur beim Anlegen
+  // gesetzt, danach unveränderlich. Grundlage für die aggregierte
+  // Nutzungsauswertung. Lässt indirekt auf die Indikation schließen →
+  // NIEMALS im Patientenportal, an Kai oder in Einzel-Exporten ausgeben.
+  sourceTemplateId String?
+  sourceTemplate   ProgramTemplate? @relation(fields: [sourceTemplateId], references: [id], onDelete: SetNull)
+
+  @@index([sourceTemplateId])
+}
+
+// ── PROGRAMMVORLAGEN (TASK_VORLAGEN.md, Teil B) ─────────────────────────────
+// Regulatorisch verbindlich: Eine Vorlage ist ein Inhalt, keine Empfehlung.
+// Das System schlägt nie von sich aus eine Vorlage für eine Patientin/einen
+// Patienten vor und filtert nicht nach Patientenmerkmalen. Die Therapeut:in
+// wählt selbst aus; die Übernahme kopiert die Übungen ins Programm (im
+// Browser), danach ist alles frei editierbar.
+//
+// Phasen sind eigene Vorlagen mit gemeinsamem groupKey (sortiert über
+// phaseOrder) — ein Phasenwechsel ist ein neues Programm, kein Automatismus.
+model ProgramTemplate {
+  id                String  @id @default(cuid())
+  titleDe           String // "Nach VKB-Plastik"
+  phaseLabelDe      String? // "Phase 2 · Woche 3–6"
+  groupKey          String // fasst Phasen zusammen, z. B. "vkb-plastik"
+  phaseOrder        Int     @default(0)
+  bodyRegion        String // gleiche Werte wie Exercise.bodyRegion
+  descriptionDe     String // Zielsetzung der Phase
+  progressionNoteDe String? // Kriterien für den Wechsel — nur Text für die Therapeut:in
+  durationDays      Int? // Vorschlag für das Enddatum, frei änderbar
+
+  // Wie bei Exercise: System-Vorlage (practiceId null) oder praxiseigene.
+  // CHECK isSystem = (practiceId IS NULL) in der Migration.
+  isSystem    Boolean   @default(true)
+  practiceId  String?
+  practice    Practice? @relation(fields: [practiceId], references: [id], onDelete: Restrict)
+  createdById String?
+  createdBy   User?     @relation("TemplateCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  // Fachliche Freigabe: ungeprüfte Vorlagen können in production nicht als
+  // Herkunft eines Programms gespeichert werden (programs.ts).
+  isValidated Boolean   @default(false)
+  validatedBy String?
+  validatedAt DateTime?
+  sourceNote  String?
+
+  // Archiviert statt gelöscht, sobald Programme die Vorlage als Herkunft
+  // haben — sonst ginge die Verknüpfung für den Datenpool verloren.
+  archivedAt DateTime?
+
+  items     ProgramTemplateItem[]
+  programs  ExerciseProgram[]
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+
+  @@index([practiceId])
+  @@index([groupKey])
+}
+
+// Bewusst ohne Anpassungen (ExerciseAdaptation) und ohne Therapeuten-Notiz
+// zum Patienten: beides ist patientenbezogen (TASK_ADAPTATIONS.md).
+// noteDe ist ein allgemeiner Ausführungshinweis der Vorlage.
+model ProgramTemplateItem {
+  id               String          @id @default(cuid())
+  templateId       String
+  template         ProgramTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  exerciseId       String
+  exercise         Exercise        @relation(fields: [exerciseId], references: [id])
+  sets             Int
+  reps             Int
+  holdSeconds      Int?
+  frequencyPerWeek Int
+  order            Int
+  noteDe           String?
+
+  @@unique([templateId, order])
+  @@index([exerciseId])
 }
 
 // Append-only Snapshot-Log: bildet ab, "was galt wann" für ein Programm.
