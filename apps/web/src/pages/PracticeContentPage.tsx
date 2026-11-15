@@ -7,6 +7,7 @@ import { Input } from '../components/ui/Input.tsx';
 import { Spinner } from '../components/ui/Spinner.tsx';
 import { CustomExerciseDialog } from '../components/program-builder/CustomExerciseDialog.tsx';
 import { useAuth } from '../contexts/AuthContext.tsx';
+import { PracticeInsightsSection } from '../components/insights/PracticeInsightsSection.tsx';
 
 // Praxiseigene Inhalte (TASK_VORLAGEN.md, Teil A + B): eigene Vorlagen und
 // eigene Übungen ansehen, freigeben, bearbeiten und löschen. Für alle
@@ -163,6 +164,7 @@ export function PracticeContentPage() {
       {error && <p role="alert" className="text-body-sm text-danger mb-4">{error}</p>}
       {message && <p role="status" className="text-body-sm text-neutral-600 mb-4">{message}</p>}
 
+      <PracticeInsightsSection onTemplateSaved={load} />
 
       <section className="mb-10" aria-labelledby="sec-templates">
         <h2 id="sec-templates" className="text-headline font-display text-neutral-900 mb-3">Vorlagen</h2>

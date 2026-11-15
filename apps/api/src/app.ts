@@ -8,6 +8,7 @@ import { patientsRouter } from './routes/patients.js';
 import { exercisesRouter } from './routes/exercises.js';
 import { programsRouter } from './routes/programs.js';
 import { templatesRouter } from './routes/templates.js';
+import { insightsRouter } from './routes/insights.js';
 import { patientPortalRouter } from './routes/patient-portal.js';
 
 const trustedOrigins = (process.env.TRUSTED_ORIGINS ?? 'http://localhost:5173,http://127.0.0.1:5173').split(',');
@@ -27,5 +28,6 @@ app.use('/api/v1/patients', patientsRouter);
 app.use('/api/v1/exercises', exercisesRouter);
 app.use('/api/v1/programs', programsRouter);
 app.use('/api/v1/templates', templatesRouter);
+app.use('/api/v1/insights', insightsRouter);
 app.use('/api/v1/p', patientPortalRouter);
 app.use('/api/v1/chat', chatRouter);

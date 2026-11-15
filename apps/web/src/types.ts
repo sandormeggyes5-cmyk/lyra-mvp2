@@ -79,6 +79,35 @@ export interface ProgramTemplate {
   items: ProgramTemplateItem[];
 }
 
+// Nutzungsauswertung der eigenen Praxis (TASK_VORLAGEN.md, Teil C1) —
+// nur Zählungen, keine Patienten- oder Programmbezüge.
+export interface InsightCount {
+  exerciseId: string;
+  programCount: number;
+}
+
+export interface InsightDose {
+  sets: number;
+  reps: number;
+  holdSeconds: number | null;
+  frequencyPerWeek: number;
+}
+
+export interface PracticeInsights {
+  programCount: number;
+  minProgramsForBundle: number;
+  exercises: Exercise[];
+  topExercises: InsightCount[];
+  bundles: { exerciseIds: string[]; programCount: number; doses: Record<string, InsightDose> }[];
+  templateUsage: {
+    template: { id: string; titleDe: string; phaseLabelDe: string | null; isSystem: boolean; archived: boolean };
+    uses: number;
+    removed: InsightCount[];
+    added: InsightCount[];
+    doseChanged: InsightCount[];
+  }[];
+}
+
 export interface ExerciseTaxonomy {
   bodyRegions: string[];
   exerciseTypes: string[];
