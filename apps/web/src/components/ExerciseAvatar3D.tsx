@@ -72,7 +72,10 @@ type BlenderExerciseKey =
   | 'standing-hamstring-stretch'
   | 'it-band-stretch'
   | 'standing-side-bend'
-  | 'codman-pendulum';
+  | 'codman-pendulum'
+  | 'scapular-retraction'
+  | 'shoulder-shrug'
+  | 'standing-chin-tuck';
 type ExerciseKey = 'push-up' | 'jogging' | 'circle-crunch' | 'squat' | BlenderExerciseKey;
 
 // Körpertyp-/Haltungsvariante desselben Bewegungsablaufs — z. B. dieselbe
@@ -518,6 +521,30 @@ const EXERCISES: Record<ExerciseKey, ExerciseConfig> = {
     variants: { standard: '/avatars/codman-pendulum.fbx' },
     defaultVariant: 'standard',
   },
+  'scapular-retraction': {
+    label: 'Schulterblatt-Retraktion',
+    cameraPos: [-108, 182, -312],
+    cameraTarget: [0, 110, 0],
+    tips: ['Aufrecht stehen, Arme hängen locker', 'Schulterblätter zur Wirbelsäule ziehen – Schultern bleiben unten', '5 Sekunden halten, ruhig weiteratmen, langsam lösen'],
+    variants: { standard: '/avatars/scapular-retraction.fbx' },
+    defaultVariant: 'standard',
+  },
+  'shoulder-shrug': {
+    label: 'Schulterheben',
+    cameraPos: [132, 164, 312],
+    cameraTarget: [0, 110, 0],
+    tips: ['Schultern langsam (3 Sekunden) Richtung Ohren ziehen', 'Kurz halten, dann rasch fallen lassen', 'Nachspüren: Unterschied zwischen Anspannung und Entspannung'],
+    variants: { standard: '/avatars/shoulder-shrug.fbx' },
+    defaultVariant: 'standard',
+  },
+  'standing-chin-tuck': {
+    label: 'Kinneinzug',
+    cameraPos: [240, 154, -11],
+    cameraTarget: [0, 128, -5],
+    tips: ['Aufrecht, Blick geradeaus', 'Kinn waagerecht nach hinten schieben – kein Nicken', 'Hals wird lang, kurz halten und lösen'],
+    variants: { standard: '/avatars/standing-chin-tuck.fbx' },
+    defaultVariant: 'standard',
+  },
 };
 
 function resolveAvatarPath(config: ExerciseConfig, bodyType: BodyType): string {
@@ -697,6 +724,9 @@ const EXERCISE_NAME_TO_KEY: Record<string, ExerciseKey> = {
   'IT-Band-Dehnung': 'it-band-stretch',
   'Seitliche Rumpfneigung im Stand': 'standing-side-bend',
   'Pendeln (Codman-Pendel)': 'codman-pendulum',
+  'Schulterblatt-Retraktion': 'scapular-retraction',
+  'Schulterheben und -senken': 'shoulder-shrug',
+  'Kinneinzug (Chin Tuck)': 'standing-chin-tuck',
 };
 
 function getExerciseKey(name: string): ExerciseKey | null {
