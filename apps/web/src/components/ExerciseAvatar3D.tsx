@@ -69,7 +69,10 @@ type BlenderExerciseKey =
   | 'single-leg-stance-head-turn'
   | 'toe-raise'
   | 'standing-quad-stretch'
-  | 'standing-hamstring-stretch';
+  | 'standing-hamstring-stretch'
+  | 'it-band-stretch'
+  | 'standing-side-bend'
+  | 'codman-pendulum';
 type ExerciseKey = 'push-up' | 'jogging' | 'circle-crunch' | 'squat' | BlenderExerciseKey;
 
 // Körpertyp-/Haltungsvariante desselben Bewegungsablaufs — z. B. dieselbe
@@ -491,6 +494,30 @@ const EXERCISES: Record<ExerciseKey, ExerciseConfig> = {
     variants: { standard: '/avatars/standing-hamstring-stretch.fbx' },
     defaultVariant: 'standard',
   },
+  'it-band-stretch': {
+    label: 'IT-Band-Dehnung',
+    cameraPos: [120, 127, 361],
+    cameraTarget: [0, 85, -5],
+    tips: ['Bein hinter dem Standbein kreuzen, Fuß flach aufsetzen', 'Hüfte zur Seite des hinteren Beins hinausschieben', 'Oberkörper neigt sich als Gegengewicht zur anderen Seite'],
+    variants: { standard: '/avatars/it-band-stretch.fbx' },
+    defaultVariant: 'standard',
+  },
+  'standing-side-bend': {
+    label: 'Seitliche Rumpfneigung',
+    cameraPos: [72, 126, 372],
+    cameraTarget: [0, 92, 0],
+    tips: ['Füße hüftbreit, Knie locker', 'Langsam zur Seite neigen, die Hand gleitet am Bein nach unten', 'Nicht nach vorn oder hinten kippen – Dehnung an der Gegenseite'],
+    variants: { standard: '/avatars/standing-side-bend.fbx' },
+    defaultVariant: 'standard',
+  },
+  'codman-pendulum': {
+    label: 'Pendeln (Codman)',
+    cameraPos: [-252, 145, 237],
+    cameraTarget: [0, 85, 15],
+    tips: ['Mit der gesunden Hand auf dem Oberschenkel abstützen', 'Betroffenen Arm ganz locker hängen lassen', 'Kleine Kreise durch leichtes Wiegen des Körpers – nicht aus der Schulter'],
+    variants: { standard: '/avatars/codman-pendulum.fbx' },
+    defaultVariant: 'standard',
+  },
 };
 
 function resolveAvatarPath(config: ExerciseConfig, bodyType: BodyType): string {
@@ -667,6 +694,9 @@ const EXERCISE_NAME_TO_KEY: Record<string, ExerciseKey> = {
   'Zehenheben (Toe Raise)': 'toe-raise',
   'Oberschenkelvorderseite dehnen': 'standing-quad-stretch',
   'Oberschenkelrückseite dehnen (Hamstring-Stretch)': 'standing-hamstring-stretch',
+  'IT-Band-Dehnung': 'it-band-stretch',
+  'Seitliche Rumpfneigung im Stand': 'standing-side-bend',
+  'Pendeln (Codman-Pendel)': 'codman-pendulum',
 };
 
 function getExerciseKey(name: string): ExerciseKey | null {
