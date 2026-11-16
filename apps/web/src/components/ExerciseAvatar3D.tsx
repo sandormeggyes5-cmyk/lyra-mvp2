@@ -66,7 +66,10 @@ type BlenderExerciseKey =
   | 'sumo-squat'
   | 'standing-hip-abduction'
   | 'single-leg-stance'
-  | 'single-leg-stance-head-turn';
+  | 'single-leg-stance-head-turn'
+  | 'toe-raise'
+  | 'standing-quad-stretch'
+  | 'standing-hamstring-stretch';
 type ExerciseKey = 'push-up' | 'jogging' | 'circle-crunch' | 'squat' | BlenderExerciseKey;
 
 // Körpertyp-/Haltungsvariante desselben Bewegungsablaufs — z. B. dieselbe
@@ -464,6 +467,30 @@ const EXERCISES: Record<ExerciseKey, ExerciseConfig> = {
     variants: { standard: '/avatars/single-leg-stance-head-turn.fbx' },
     defaultVariant: 'standard',
   },
+  'toe-raise': {
+    label: 'Zehenheben',
+    cameraPos: [228, 117, 282],
+    cameraTarget: [0, 85, 0],
+    tips: ['Hüftbreit stehen, Hände an der Hüfte', 'Fersen bleiben am Boden, Vorfüße und Zehen anheben', 'Oben kurz halten, langsam absenken'],
+    variants: { standard: '/avatars/toe-raise.fbx' },
+    defaultVariant: 'standard',
+  },
+  'standing-quad-stretch': {
+    label: 'Oberschenkelvorderseite dehnen',
+    cameraPos: [-204, 127, -276],
+    cameraTarget: [0, 85, 0],
+    tips: ['Auf einem Bein stehen, Standknie locker', 'Fußgelenk greifen, Ferse sanft Richtung Gesäß ziehen', 'Knie bleiben nebeneinander, Becken leicht nach hinten kippen (kein Hohlkreuz)'],
+    variants: { standard: '/avatars/standing-quad-stretch.fbx' },
+    defaultVariant: 'standard',
+  },
+  'standing-hamstring-stretch': {
+    label: 'Oberschenkelrückseite dehnen',
+    cameraPos: [-360, 123, 110],
+    cameraTarget: [0, 85, -10],
+    tips: ['Ein Bein vor, Ferse am Boden, Zehen hochziehen', 'Hinteres Knie leicht beugen, Gesäß nach hinten schieben', 'Rücken bleibt gerade – Dehnung auf der Rückseite des vorderen Beins'],
+    variants: { standard: '/avatars/standing-hamstring-stretch.fbx' },
+    defaultVariant: 'standard',
+  },
 };
 
 function resolveAvatarPath(config: ExerciseConfig, bodyType: BodyType): string {
@@ -637,6 +664,9 @@ const EXERCISE_NAME_TO_KEY: Record<string, ExerciseKey> = {
   'Hüftabduktion im Stand': 'standing-hip-abduction',
   'Einbeinstand': 'single-leg-stance',
   'Einbeinstand mit Kopfdrehung': 'single-leg-stance-head-turn',
+  'Zehenheben (Toe Raise)': 'toe-raise',
+  'Oberschenkelvorderseite dehnen': 'standing-quad-stretch',
+  'Oberschenkelrückseite dehnen (Hamstring-Stretch)': 'standing-hamstring-stretch',
 };
 
 function getExerciseKey(name: string): ExerciseKey | null {
