@@ -75,7 +75,10 @@ type BlenderExerciseKey =
   | 'codman-pendulum'
   | 'scapular-retraction'
   | 'shoulder-shrug'
-  | 'standing-chin-tuck';
+  | 'standing-chin-tuck'
+  | 'neck-rotation'
+  | 'upper-trapezius-stretch'
+  | 'scalene-stretch';
 type ExerciseKey = 'push-up' | 'jogging' | 'circle-crunch' | 'squat' | BlenderExerciseKey;
 
 // Körpertyp-/Haltungsvariante desselben Bewegungsablaufs — z. B. dieselbe
@@ -545,6 +548,30 @@ const EXERCISES: Record<ExerciseKey, ExerciseConfig> = {
     variants: { standard: '/avatars/standing-chin-tuck.fbx' },
     defaultVariant: 'standard',
   },
+  'neck-rotation': {
+    label: 'HWS-Rotation',
+    cameraPos: [84, 178, 288],
+    cameraTarget: [0, 130, 0],
+    tips: ['Aufrecht stehen, Schultern bleiben ruhig', 'Kopf langsam drehen, Kinn bleibt waagerecht', '5 Sekunden halten, nicht über die Schmerzgrenze'],
+    variants: { standard: '/avatars/neck-rotation.fbx' },
+    defaultVariant: 'standard',
+  },
+  'upper-trapezius-stretch': {
+    label: 'Trapezius-Dehnung',
+    cameraPos: [84, 179, 288],
+    cameraTarget: [0, 125, 0],
+    tips: ['Hand der Dehnseite hinter den Rücken – Schulter bleibt unten', 'Andere Hand liegt nur sanft auf dem Kopf, nicht ziehen', 'Kopf zur Seite und leicht nach vorn neigen, ruhig atmen'],
+    variants: { standard: '/avatars/upper-trapezius-stretch.fbx' },
+    defaultVariant: 'standard',
+  },
+  'scalene-stretch': {
+    label: 'Skalenus-Dehnung',
+    cameraPos: [72, 179, 288],
+    cameraTarget: [0, 125, 0],
+    tips: ['Hand hält das Schlüsselbein der Dehnseite sanft unten', 'Kopf zur Gegenseite und leicht nach hinten neigen', 'Dehnung seitlich vorn am Hals – ruhig weiteratmen'],
+    variants: { standard: '/avatars/scalene-stretch.fbx' },
+    defaultVariant: 'standard',
+  },
 };
 
 function resolveAvatarPath(config: ExerciseConfig, bodyType: BodyType): string {
@@ -727,6 +754,9 @@ const EXERCISE_NAME_TO_KEY: Record<string, ExerciseKey> = {
   'Schulterblatt-Retraktion': 'scapular-retraction',
   'Schulterheben und -senken': 'shoulder-shrug',
   'Kinneinzug (Chin Tuck)': 'standing-chin-tuck',
+  'HWS-Rotation': 'neck-rotation',
+  'Oberer Trapezius Dehnung': 'upper-trapezius-stretch',
+  'Skalenus-Dehnung': 'scalene-stretch',
 };
 
 function getExerciseKey(name: string): ExerciseKey | null {
