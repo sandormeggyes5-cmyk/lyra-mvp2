@@ -78,7 +78,10 @@ type BlenderExerciseKey =
   | 'standing-chin-tuck'
   | 'neck-rotation'
   | 'upper-trapezius-stretch'
-  | 'scalene-stretch';
+  | 'scalene-stretch'
+  | 'ankle-circles'
+  | 'seated-pelvic-tilt'
+  | 'seated-trunk-rotation';
 type ExerciseKey = 'push-up' | 'jogging' | 'circle-crunch' | 'squat' | BlenderExerciseKey;
 
 // Körpertyp-/Haltungsvariante desselben Bewegungsablaufs — z. B. dieselbe
@@ -572,6 +575,30 @@ const EXERCISES: Record<ExerciseKey, ExerciseConfig> = {
     variants: { standard: '/avatars/scalene-stretch.fbx' },
     defaultVariant: 'standard',
   },
+  'ankle-circles': {
+    label: 'Sprunggelenk-Kreisen',
+    cameraPos: [150, 115, 245],
+    cameraTarget: [0, 62, 25],
+    tips: ['Aufrecht sitzen, ein Bein locker anheben', 'Fuß langsam kreisen – erst in die eine, dann in die andere Richtung', 'Knie und Oberschenkel bleiben ruhig'],
+    variants: { standard: '/avatars/ankle-circles.fbx' },
+    defaultVariant: 'standard',
+  },
+  'seated-pelvic-tilt': {
+    label: 'Beckenkippung im Sitzen',
+    cameraPos: [230, 105, 60],
+    cameraTarget: [0, 75, 10],
+    tips: ['Aufrecht sitzen, Füße flach auf dem Boden', 'Becken nach vorn kippen (Hohlkreuz), dann nach hinten (Rundrücken)', 'Kleine, kontrollierte Bewegung – Oberkörper bleibt ruhig'],
+    variants: { standard: '/avatars/seated-pelvic-tilt.fbx' },
+    defaultVariant: 'standard',
+  },
+  'seated-trunk-rotation': {
+    label: 'Rumpfdrehung im Sitzen',
+    cameraPos: [80, 130, 230],
+    cameraTarget: [0, 80, 10],
+    tips: ['Aufrecht sitzen, Arme vor der Brust verschränken', 'Oberkörper langsam zur Seite drehen, Becken bleibt gerade', 'Kurz halten, beim Ausatmen minimal weiter, dann andere Seite'],
+    variants: { standard: '/avatars/seated-trunk-rotation.fbx' },
+    defaultVariant: 'standard',
+  },
 };
 
 function resolveAvatarPath(config: ExerciseConfig, bodyType: BodyType): string {
@@ -757,6 +784,9 @@ const EXERCISE_NAME_TO_KEY: Record<string, ExerciseKey> = {
   'HWS-Rotation': 'neck-rotation',
   'Oberer Trapezius Dehnung': 'upper-trapezius-stretch',
   'Skalenus-Dehnung': 'scalene-stretch',
+  'Sprunggelenk-Kreisen': 'ankle-circles',
+  'Beckenkippung im Sitzen': 'seated-pelvic-tilt',
+  'Rumpfdrehung im Sitzen': 'seated-trunk-rotation',
 };
 
 function getExerciseKey(name: string): ExerciseKey | null {
