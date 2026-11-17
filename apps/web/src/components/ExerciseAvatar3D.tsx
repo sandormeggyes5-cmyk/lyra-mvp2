@@ -81,7 +81,10 @@ type BlenderExerciseKey =
   | 'scalene-stretch'
   | 'ankle-circles'
   | 'seated-pelvic-tilt'
-  | 'seated-trunk-rotation';
+  | 'seated-trunk-rotation'
+  | 'seated-scapula-dips'
+  | 'seated-figure-4'
+  | 'seated-head-nod';
 type ExerciseKey = 'push-up' | 'jogging' | 'circle-crunch' | 'squat' | BlenderExerciseKey;
 
 // Körpertyp-/Haltungsvariante desselben Bewegungsablaufs — z. B. dieselbe
@@ -599,6 +602,30 @@ const EXERCISES: Record<ExerciseKey, ExerciseConfig> = {
     variants: { standard: '/avatars/seated-trunk-rotation.fbx' },
     defaultVariant: 'standard',
   },
+  'seated-scapula-dips': {
+    label: 'Skapula-Dips im Sitzen',
+    cameraPos: [160, 125, 190],
+    cameraTarget: [0, 80, 0],
+    tips: ['Hände neben dem Gesäß auf die Sitzfläche, Finger nach vorn', 'Schulterblätter nach unten ziehen – der Körper hebt sich leicht', 'Ellbogen bleiben leicht gebeugt, Nacken bleibt lang'],
+    variants: { standard: '/avatars/seated-scapula-dips.fbx' },
+    defaultVariant: 'standard',
+  },
+  'seated-figure-4': {
+    label: 'Figure-4 im Sitzen',
+    cameraPos: [90, 130, 240],
+    cameraTarget: [0, 70, 20],
+    tips: ['Knöchel knapp oberhalb des anderen Knies ablegen', 'Knie sinkt locker nach außen', 'Mit geradem Rücken aus der Hüfte nach vorn neigen – Dehnung im Gesäß'],
+    variants: { standard: '/avatars/seated-figure-4.fbx' },
+    defaultVariant: 'standard',
+  },
+  'seated-head-nod': {
+    label: 'Kopfnicken',
+    cameraPos: [200, 130, 130],
+    cameraTarget: [0, 95, 0],
+    tips: ['Aufrecht sitzen, Schultern bleiben ruhig', 'Kinn langsam Richtung Brust, dann Blick sanft nach oben', 'Nur so weit, wie es schmerzfrei geht'],
+    variants: { standard: '/avatars/seated-head-nod.fbx' },
+    defaultVariant: 'standard',
+  },
 };
 
 function resolveAvatarPath(config: ExerciseConfig, bodyType: BodyType): string {
@@ -787,6 +814,9 @@ const EXERCISE_NAME_TO_KEY: Record<string, ExerciseKey> = {
   'Sprunggelenk-Kreisen': 'ankle-circles',
   'Beckenkippung im Sitzen': 'seated-pelvic-tilt',
   'Rumpfdrehung im Sitzen': 'seated-trunk-rotation',
+  'Skapula-Dips im Sitzen': 'seated-scapula-dips',
+  'Hüftrotation im Sitzen (Figure-4)': 'seated-figure-4',
+  'Kopfnicken (Flexion/Extension im Sitzen)': 'seated-head-nod',
 };
 
 function getExerciseKey(name: string): ExerciseKey | null {
