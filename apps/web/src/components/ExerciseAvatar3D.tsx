@@ -271,9 +271,9 @@ const EXERCISES: Record<ExerciseKey, ExerciseConfig> = {
   },
   'standing-hip-extension': {
     label: 'Hüftextension im Stand',
-    cameraPos: [324, 133, 194],
-    cameraTarget: [0, 85, -10],
-    tips: ['Gewicht aufs Standbein, Knie locker', 'Gestrecktes Bein nach hinten heben, Gesäß anspannen', 'Kein Hohlkreuz, Becken bleibt waagerecht'],
+    cameraPos: [330, 125, -45],   // von der Seite, leicht von hinten: Wand vor der Figur verdeckt nichts
+    cameraTarget: [0, 90, 15],
+    tips: ['Hände auf Schulterhöhe an der Wand abstützen', 'Fuß lösen, fast gestrecktes Bein nach hinten heben, Gesäß anspannen', 'Kein Hohlkreuz, Becken bleibt waagerecht'],
     variants: { standard: '/avatars/standing-hip-extension.fbx' },
     defaultVariant: 'standard',
   },
