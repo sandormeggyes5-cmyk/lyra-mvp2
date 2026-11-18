@@ -87,7 +87,10 @@ type BlenderExerciseKey =
   | 'seated-head-nod'
   | 'seated-thoracic-rotation'
   | 'thoracic-extension-chair'
-  | 'seated-knee-extension-band';
+  | 'seated-knee-extension-band'
+  | 'single-leg-wall-sit'
+  | 'wall-walk'
+  | 'standing-calf-stretch';
 type ExerciseKey = 'push-up' | 'jogging' | 'circle-crunch' | 'squat' | BlenderExerciseKey;
 
 // Körpertyp-/Haltungsvariante desselben Bewegungsablaufs — z. B. dieselbe
@@ -653,6 +656,30 @@ const EXERCISES: Record<ExerciseKey, ExerciseConfig> = {
     variants: { standard: '/avatars/seated-knee-extension-band.fbx' },
     defaultVariant: 'standard',
   },
+  'single-leg-wall-sit': {
+    label: 'Wandsitz einbeinig',
+    cameraPos: [240, 120, 140],
+    cameraTarget: [0, 65, 15],
+    tips: ['Rücken flach an der Wand, Knie über dem Knöchel (90°)', 'Ein Bein gestreckt nach vorn heben, Zehen anziehen', 'Halten, ruhig atmen – dann Seite wechseln'],
+    variants: { standard: '/avatars/single-leg-wall-sit.fbx' },
+    defaultVariant: 'standard',
+  },
+  'wall-walk': {
+    label: 'Wand-Kriechgang',
+    cameraPos: [288, 175, -183],
+    cameraTarget: [0, 115, 15],
+    tips: ['Vor die Wand stellen, Fingerspitzen auf Schulterhöhe', 'Mit den Fingern Schritt für Schritt die Wand hinaufkrabbeln', 'Nur so weit, wie es schmerzfrei geht – dann langsam wieder herunter'],
+    variants: { standard: '/avatars/wall-walk.fbx' },
+    defaultVariant: 'standard',
+  },
+  'standing-calf-stretch': {
+    label: 'Wadendehnung an der Wand',
+    cameraPos: [288, 133, -36],
+    cameraTarget: [0, 85, 0],
+    tips: ['Hände auf Schulterhöhe an die Wand', 'Ein Bein weit nach hinten, Ferse bleibt am Boden, Knie gestreckt', 'Becken zur Wand schieben, bis es in der Wade zieht – halten'],
+    variants: { standard: '/avatars/standing-calf-stretch.fbx' },
+    defaultVariant: 'standard',
+  },
 };
 
 function resolveAvatarPath(config: ExerciseConfig, bodyType: BodyType): string {
@@ -847,6 +874,9 @@ const EXERCISE_NAME_TO_KEY: Record<string, ExerciseKey> = {
   'Brustkorbdrehung im Sitzen': 'seated-thoracic-rotation',
   'BWS-Extension über Stuhllehne': 'thoracic-extension-chair',
   'Knieextension im Sitzen mit Theraband': 'seated-knee-extension-band',
+  'Wandsitz einbeinig': 'single-leg-wall-sit',
+  'Wand-Kriechgang': 'wall-walk',
+  'Wadendehnung (stehend)': 'standing-calf-stretch',
 };
 
 function getExerciseKey(name: string): ExerciseKey | null {
