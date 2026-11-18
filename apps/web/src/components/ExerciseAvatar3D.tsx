@@ -84,7 +84,10 @@ type BlenderExerciseKey =
   | 'seated-trunk-rotation'
   | 'seated-scapula-dips'
   | 'seated-figure-4'
-  | 'seated-head-nod';
+  | 'seated-head-nod'
+  | 'seated-thoracic-rotation'
+  | 'thoracic-extension-chair'
+  | 'seated-knee-extension-band';
 type ExerciseKey = 'push-up' | 'jogging' | 'circle-crunch' | 'squat' | BlenderExerciseKey;
 
 // Körpertyp-/Haltungsvariante desselben Bewegungsablaufs — z. B. dieselbe
@@ -626,6 +629,30 @@ const EXERCISES: Record<ExerciseKey, ExerciseConfig> = {
     variants: { standard: '/avatars/seated-head-nod.fbx' },
     defaultVariant: 'standard',
   },
+  'seated-thoracic-rotation': {
+    label: 'Brustkorbdrehung',
+    cameraPos: [80, 130, 230],
+    cameraTarget: [0, 80, 10],
+    tips: ['Aufrecht sitzen, Arme vor der Brust verschränken', 'Oberkörper so weit wie möglich zur Seite drehen – Becken bleibt gerade', 'Kurz halten, dann zur anderen Seite'],
+    variants: { standard: '/avatars/seated-thoracic-rotation.fbx' },
+    defaultVariant: 'standard',
+  },
+  'thoracic-extension-chair': {
+    label: 'BWS-Extension am Stuhl',
+    cameraPos: [210, 130, 90],
+    cameraTarget: [0, 85, -5],
+    tips: ['Mit dem Rücken an die Lehne setzen, Hände hinter dem Kopf', 'Oberen Rücken sanft über die Lehnenkante strecken, Brustkorb hebt sich', '3 Sekunden halten, dann langsam aufrichten'],
+    variants: { standard: '/avatars/thoracic-extension-chair.fbx' },
+    defaultVariant: 'standard',
+  },
+  'seated-knee-extension-band': {
+    label: 'Knieextension mit Theraband',
+    cameraPos: [160, 95, 190],
+    cameraTarget: [0, 50, 40],
+    tips: ['Theraband um beide Knöchel, Hände halten die Sitzfläche', 'Ein Knie langsam gegen den Widerstand strecken, Zehen anziehen', 'Kurz halten, kontrolliert zurück – Oberschenkel bleibt auf dem Stuhl'],
+    variants: { standard: '/avatars/seated-knee-extension-band.fbx' },
+    defaultVariant: 'standard',
+  },
 };
 
 function resolveAvatarPath(config: ExerciseConfig, bodyType: BodyType): string {
@@ -817,6 +844,9 @@ const EXERCISE_NAME_TO_KEY: Record<string, ExerciseKey> = {
   'Skapula-Dips im Sitzen': 'seated-scapula-dips',
   'Hüftrotation im Sitzen (Figure-4)': 'seated-figure-4',
   'Kopfnicken (Flexion/Extension im Sitzen)': 'seated-head-nod',
+  'Brustkorbdrehung im Sitzen': 'seated-thoracic-rotation',
+  'BWS-Extension über Stuhllehne': 'thoracic-extension-chair',
+  'Knieextension im Sitzen mit Theraband': 'seated-knee-extension-band',
 };
 
 function getExerciseKey(name: string): ExerciseKey | null {
