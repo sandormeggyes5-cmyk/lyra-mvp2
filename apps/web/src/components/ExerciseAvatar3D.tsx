@@ -96,7 +96,10 @@ type BlenderExerciseKey =
   | 'doorway-pec-stretch'
   | 'terminal-knee-extension'
   | 'band-external-rotation'
-  | 'band-internal-rotation';
+  | 'band-internal-rotation'
+  | 'overhead-band-pull'
+  | 'band-dorsiflexion'
+  | 'band-eversion-inversion';
 type ExerciseKey = 'push-up' | 'jogging' | 'circle-crunch' | 'squat' | BlenderExerciseKey;
 
 // Körpertyp-/Haltungsvariante desselben Bewegungsablaufs — z. B. dieselbe
@@ -734,6 +737,30 @@ const EXERCISES: Record<ExerciseKey, ExerciseConfig> = {
     variants: { standard: '/avatars/band-internal-rotation.fbx' },
     defaultVariant: 'standard',
   },
+  'overhead-band-pull': {
+    label: 'Überkopf-Zug mit Theraband',
+    cameraPos: [156, 180, 312],
+    cameraTarget: [0, 120, 0],
+    tips: ['Band mit beiden Händen vor dem Körper spannen', 'Über den Kopf und etwas nach hinten ziehen, Ellbogen nah an den Ohren', 'Kein Hohlkreuz – kontrolliert zurück'],
+    variants: { standard: '/avatars/overhead-band-pull.fbx' },
+    defaultVariant: 'standard',
+  },
+  'band-dorsiflexion': {
+    label: 'Dorsalflexion mit Band',
+    cameraPos: [190, 110, 190],
+    cameraTarget: [0, 30, 45],
+    tips: ['Langsitz, Band um den Fußballen, Enden in den Händen', 'Fußspitze gegen den Widerstand Richtung Schienbein ziehen', 'Langsam lösen, Knie bleibt gestreckt'],
+    variants: { standard: '/avatars/band-dorsiflexion.fbx' },
+    defaultVariant: 'standard',
+  },
+  'band-eversion-inversion': {
+    label: 'Eversion/Inversion mit Band',
+    cameraPos: [160, 100, 220],
+    cameraTarget: [0, 25, 55],
+    tips: ['Langsitz, Band um den Vorfuß, vorn befestigt', 'Fuß gegen den Widerstand nach außen, dann nach innen drehen', 'Bewegung nur aus dem Sprunggelenk, Knie zeigt nach oben'],
+    variants: { standard: '/avatars/band-eversion-inversion.fbx' },
+    defaultVariant: 'standard',
+  },
 };
 
 function resolveAvatarPath(config: ExerciseConfig, bodyType: BodyType): string {
@@ -937,6 +964,9 @@ const EXERCISE_NAME_TO_KEY: Record<string, ExerciseKey> = {
   'Terminale Knieextension (TKE)': 'terminal-knee-extension',
   'Theraband Außenrotation': 'band-external-rotation',
   'Theraband Innenrotation': 'band-internal-rotation',
+  'Überkopf-Theraband-Zug': 'overhead-band-pull',
+  'Widerstandsband Dorsalflexion': 'band-dorsiflexion',
+  'Widerstandsband Eversion/Inversion': 'band-eversion-inversion',
 };
 
 function getExerciseKey(name: string): ExerciseKey | null {
