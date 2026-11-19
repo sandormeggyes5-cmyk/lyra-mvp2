@@ -90,7 +90,10 @@ type BlenderExerciseKey =
   | 'seated-knee-extension-band'
   | 'single-leg-wall-sit'
   | 'wall-walk'
-  | 'standing-calf-stretch';
+  | 'standing-calf-stretch'
+  | 'step-up'
+  | 'bulgarian-split-squat'
+  | 'doorway-pec-stretch';
 type ExerciseKey = 'push-up' | 'jogging' | 'circle-crunch' | 'squat' | BlenderExerciseKey;
 
 // Körpertyp-/Haltungsvariante desselben Bewegungsablaufs — z. B. dieselbe
@@ -680,6 +683,30 @@ const EXERCISES: Record<ExerciseKey, ExerciseConfig> = {
     variants: { standard: '/avatars/standing-calf-stretch.fbx' },
     defaultVariant: 'standard',
   },
+  'step-up': {
+    label: 'Step-Up',
+    cameraPos: [300, 151, 187],
+    cameraTarget: [0, 85, 25],
+    tips: ['Ganzen Fuß auf die Stufe setzen', 'Über das vordere Bein hochdrücken, bis es gestreckt ist', 'Kontrolliert heruntersteigen, Knie zeigt über die Fußspitze'],
+    variants: { standard: '/avatars/step-up.fbx' },
+    defaultVariant: 'standard',
+  },
+  'bulgarian-split-squat': {
+    label: 'Bulgarian Split Squat',
+    cameraPos: [288, 151, 161],
+    cameraTarget: [0, 85, 35],
+    tips: ['Hinteren Fußrücken auf den Stuhl legen', 'Becken senkrecht absenken, bis der vordere Oberschenkel fast waagerecht ist', 'Über die vordere Ferse kraftvoll hochdrücken'],
+    variants: { standard: '/avatars/bulgarian-split-squat.fbx' },
+    defaultVariant: 'standard',
+  },
+  'doorway-pec-stretch': {
+    label: 'Türrahmen-Dehnung',
+    cameraPos: [108, 205, -288],
+    cameraTarget: [0, 115, 0],
+    tips: ['Unterarm senkrecht an den Rahmen, Ellbogen auf Schulterhöhe', 'Kleiner Schritt nach vorn, Oberkörper leicht vom Arm wegdrehen', 'Dehnung in Brust und vorderer Schulter – ruhig weiteratmen'],
+    variants: { standard: '/avatars/doorway-pec-stretch.fbx' },
+    defaultVariant: 'standard',
+  },
 };
 
 function resolveAvatarPath(config: ExerciseConfig, bodyType: BodyType): string {
@@ -877,6 +904,9 @@ const EXERCISE_NAME_TO_KEY: Record<string, ExerciseKey> = {
   'Wandsitz einbeinig': 'single-leg-wall-sit',
   'Wand-Kriechgang': 'wall-walk',
   'Wadendehnung (stehend)': 'standing-calf-stretch',
+  'Step-Up': 'step-up',
+  'Bulgarian Split Squat': 'bulgarian-split-squat',
+  'Brustmuskeldehnung (Türrahmen-Stretch)': 'doorway-pec-stretch',
 };
 
 function getExerciseKey(name: string): ExerciseKey | null {
