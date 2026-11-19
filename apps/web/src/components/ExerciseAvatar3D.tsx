@@ -93,7 +93,10 @@ type BlenderExerciseKey =
   | 'standing-calf-stretch'
   | 'step-up'
   | 'bulgarian-split-squat'
-  | 'doorway-pec-stretch';
+  | 'doorway-pec-stretch'
+  | 'terminal-knee-extension'
+  | 'band-external-rotation'
+  | 'band-internal-rotation';
 type ExerciseKey = 'push-up' | 'jogging' | 'circle-crunch' | 'squat' | BlenderExerciseKey;
 
 // Körpertyp-/Haltungsvariante desselben Bewegungsablaufs — z. B. dieselbe
@@ -707,6 +710,30 @@ const EXERCISES: Record<ExerciseKey, ExerciseConfig> = {
     variants: { standard: '/avatars/doorway-pec-stretch.fbx' },
     defaultVariant: 'standard',
   },
+  'terminal-knee-extension': {
+    label: 'Terminale Knieextension',
+    cameraPos: [240, 157, 222],
+    cameraTarget: [0, 85, 30],
+    tips: ['Theraband hinter dem Knie, vorn befestigt', 'Aus leicht gebeugtem Knie kräftig ganz durchstrecken', 'Oberschenkel anspannen, kurz halten, langsam zurück'],
+    variants: { standard: '/avatars/terminal-knee-extension.fbx' },
+    defaultVariant: 'standard',
+  },
+  'band-external-rotation': {
+    label: 'Außenrotation mit Theraband',
+    cameraPos: [120, 172, 286],
+    cameraTarget: [0, 100, 10],
+    tips: ['Ellbogen 90° gebeugt, Oberarm bleibt am Körper', 'Unterarm wie ein Zeiger nach außen drehen', 'Langsam zurück – die Schulterblätter bleiben hinten'],
+    variants: { standard: '/avatars/band-external-rotation.fbx' },
+    defaultVariant: 'standard',
+  },
+  'band-internal-rotation': {
+    label: 'Innenrotation mit Theraband',
+    cameraPos: [120, 172, 286],
+    cameraTarget: [0, 100, 10],
+    tips: ['Ellbogen 90° gebeugt, Oberarm bleibt am Körper', 'Unterarm zur Körpermitte drehen', 'Kontrolliert zurück, nicht schwingen'],
+    variants: { standard: '/avatars/band-internal-rotation.fbx' },
+    defaultVariant: 'standard',
+  },
 };
 
 function resolveAvatarPath(config: ExerciseConfig, bodyType: BodyType): string {
@@ -907,6 +934,9 @@ const EXERCISE_NAME_TO_KEY: Record<string, ExerciseKey> = {
   'Step-Up': 'step-up',
   'Bulgarian Split Squat': 'bulgarian-split-squat',
   'Brustmuskeldehnung (Türrahmen-Stretch)': 'doorway-pec-stretch',
+  'Terminale Knieextension (TKE)': 'terminal-knee-extension',
+  'Theraband Außenrotation': 'band-external-rotation',
+  'Theraband Innenrotation': 'band-internal-rotation',
 };
 
 function getExerciseKey(name: string): ExerciseKey | null {
