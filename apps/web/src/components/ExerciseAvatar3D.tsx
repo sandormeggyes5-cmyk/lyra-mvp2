@@ -99,7 +99,10 @@ type BlenderExerciseKey =
   | 'band-internal-rotation'
   | 'overhead-band-pull'
   | 'band-dorsiflexion'
-  | 'band-eversion-inversion';
+  | 'band-eversion-inversion'
+  | 'pelvic-floor-seated'
+  | 'diaphragmatic-breathing'
+  | 'pursed-lip-breathing';
 type ExerciseKey = 'push-up' | 'jogging' | 'circle-crunch' | 'squat' | BlenderExerciseKey;
 
 // Körpertyp-/Haltungsvariante desselben Bewegungsablaufs — z. B. dieselbe
@@ -761,6 +764,30 @@ const EXERCISES: Record<ExerciseKey, ExerciseConfig> = {
     variants: { standard: '/avatars/band-eversion-inversion.fbx' },
     defaultVariant: 'standard',
   },
+  'pelvic-floor-seated': {
+    label: 'Beckenbodenkontrolle',
+    cameraPos: [190, 120, 150],
+    cameraTarget: [0, 80, 10],
+    tips: ['Entspannt aufrecht sitzen', 'Beckenboden anspannen wie beim Anhalten des Urinstrahls, 5 Sekunden halten', 'Ganz lösen – Bauch und Gesäß bleiben locker, ruhig weiteratmen'],
+    variants: { standard: '/avatars/pelvic-floor-seated.fbx' },
+    defaultVariant: 'standard',
+  },
+  'diaphragmatic-breathing': {
+    label: 'Zwerchfellatmung',
+    cameraPos: [160, 60, 15],
+    cameraTarget: [0, 20, -10],
+    tips: ['Rückenlage, Knie angewinkelt, eine Hand auf dem Bauch', 'Durch die Nase in den Bauch einatmen – die Hand hebt sich, die Brust bleibt ruhig', 'Langsam durch den Mund ausatmen'],
+    variants: { standard: '/avatars/diaphragmatic-breathing.fbx' },
+    defaultVariant: 'standard',
+  },
+  'pursed-lip-breathing': {
+    label: 'Lippenbremse',
+    cameraPos: [190, 125, 110],
+    cameraTarget: [0, 90, 5],
+    tips: ['Entspannt sitzen, Schultern locker', 'Durch die Nase einatmen', 'Langsam durch leicht geschlossene Lippen ausatmen – etwa doppelt so lang'],
+    variants: { standard: '/avatars/pursed-lip-breathing.fbx' },
+    defaultVariant: 'standard',
+  },
 };
 
 function resolveAvatarPath(config: ExerciseConfig, bodyType: BodyType): string {
@@ -967,6 +994,9 @@ const EXERCISE_NAME_TO_KEY: Record<string, ExerciseKey> = {
   'Überkopf-Theraband-Zug': 'overhead-band-pull',
   'Widerstandsband Dorsalflexion': 'band-dorsiflexion',
   'Widerstandsband Eversion/Inversion': 'band-eversion-inversion',
+  'Beckenbodenkontrolle': 'pelvic-floor-seated',
+  'Zwerchfellatmung im Rückenliegen': 'diaphragmatic-breathing',
+  'Lippenbremse': 'pursed-lip-breathing',
 };
 
 function getExerciseKey(name: string): ExerciseKey | null {
