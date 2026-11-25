@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { auth } from '../lib/auth.js';
 import { requireAuth, type AuthRequest } from '../middleware/requireAuth.js';
+import { isSupportStaff } from '../lib/supportStaff.js';
 
 const router = Router();
 
@@ -94,7 +95,7 @@ router.post('/register', async (req: Request, res: Response) => {
 // GET /api/v1/auth/me — gibt den aktuell eingeloggten User zurück
 router.get('/me', requireAuth, (req: Request, res: Response) => {
   const { authUser } = req as AuthRequest;
-  res.json({ user: authUser });
+  res.json({ user: { ...authUser, isSupportStaff: isSupportStaff(authUser.email) } });
 });
 
 export { router as practiceRouter };

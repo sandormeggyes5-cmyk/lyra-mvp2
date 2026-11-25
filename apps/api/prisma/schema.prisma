@@ -18,6 +18,11 @@ enum ConsentEventType {
   revoked
 }
 
+enum SupportReportSource {
+  therapist
+  patient
+}
+
 enum ProgramStatus {
   active
   paused
@@ -36,6 +41,7 @@ model Practice {
   adaptations        ExerciseAdaptation[]
   exercises          Exercise[]
   programTemplates   ProgramTemplate[]
+  supportReports     SupportReport[]
 }
 
 // practiceId nullable: better-auth erstellt den User zuerst (ohne Praxis-Kontext),
@@ -60,6 +66,7 @@ model User {
   consentEvents    PatientConsentEvent[]
   createdExercises Exercise[]            @relation("ExerciseCreatedBy")
   createdTemplates ProgramTemplate[]     @relation("TemplateCreatedBy")
+  supportReports   SupportReport[]
 }
 
 model Patient {
@@ -413,4 +420,26 @@ model Verification {
   expiresAt  DateTime
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+}
+
+// Meldungen aus „Hilfe & Kontakt“ (Therapeut:innen) und aus dem Patienten-
+// portal. Bewusst ohne Patientenbezug: Meldungen aus dem Portal speichern nur
+// die Praxis, nicht die Patient:in — die Beschreibung soll keine
+// Gesundheitsdaten enthalten (Hinweis im Formular).
+model SupportReport {
+  id         String              @id @default(cuid())
+  source     SupportReportSource
+  category   String // "bug" | "question" | "idea"
+  area       String? // z. B. "Programm-Builder"
+  message    String
+  replyEmail String? // Therapeut:innen: E-Mail des Kontos
+  techInfo   Json? // nur mit Zustimmung: Seite, Browser, Uhrzeit
+  status     String              @default("open")
+  practiceId String?
+  practice   Practice?           @relation(fields: [practiceId], references: [id], onDelete: SetNull)
+  userId     String?
+  user       User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt  DateTime            @default(now())
+
+  @@index([createdAt])
 }

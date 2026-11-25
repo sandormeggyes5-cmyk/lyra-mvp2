@@ -4,6 +4,8 @@ export interface User {
   name: string;
   practiceId: string;
   role: 'admin' | 'therapist';
+  // PhysioPilot-Team (SUPPORT_STAFF_EMAILS) — unabhängig von der Praxis-Rolle.
+  isSupportStaff?: boolean;
 }
 
 export interface Patient {
