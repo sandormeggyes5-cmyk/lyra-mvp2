@@ -66,7 +66,43 @@ type BlenderExerciseKey =
   | 'sumo-squat'
   | 'standing-hip-abduction'
   | 'single-leg-stance'
-  | 'single-leg-stance-head-turn';
+  | 'single-leg-stance-head-turn'
+  | 'toe-raise'
+  | 'standing-quad-stretch'
+  | 'standing-hamstring-stretch'
+  | 'it-band-stretch'
+  | 'standing-side-bend'
+  | 'codman-pendulum'
+  | 'scapular-retraction'
+  | 'shoulder-shrug'
+  | 'standing-chin-tuck'
+  | 'neck-rotation'
+  | 'upper-trapezius-stretch'
+  | 'scalene-stretch'
+  | 'ankle-circles'
+  | 'seated-pelvic-tilt'
+  | 'seated-trunk-rotation'
+  | 'seated-scapula-dips'
+  | 'seated-figure-4'
+  | 'seated-head-nod'
+  | 'seated-thoracic-rotation'
+  | 'thoracic-extension-chair'
+  | 'seated-knee-extension-band'
+  | 'single-leg-wall-sit'
+  | 'wall-walk'
+  | 'standing-calf-stretch'
+  | 'step-up'
+  | 'bulgarian-split-squat'
+  | 'doorway-pec-stretch'
+  | 'terminal-knee-extension'
+  | 'band-external-rotation'
+  | 'band-internal-rotation'
+  | 'overhead-band-pull'
+  | 'band-dorsiflexion'
+  | 'band-eversion-inversion'
+  | 'pelvic-floor-seated'
+  | 'diaphragmatic-breathing'
+  | 'pursed-lip-breathing';
 type ExerciseKey = 'push-up' | 'jogging' | 'circle-crunch' | 'squat' | BlenderExerciseKey;
 
 // Körpertyp-/Haltungsvariante desselben Bewegungsablaufs — z. B. dieselbe
@@ -250,9 +286,9 @@ const EXERCISES: Record<ExerciseKey, ExerciseConfig> = {
   },
   'standing-hip-extension': {
     label: 'Hüftextension im Stand',
-    cameraPos: [324, 133, 194],
-    cameraTarget: [0, 85, -10],
-    tips: ['Gewicht aufs Standbein, Knie locker', 'Gestrecktes Bein nach hinten heben, Gesäß anspannen', 'Kein Hohlkreuz, Becken bleibt waagerecht'],
+    cameraPos: [330, 125, -45],   // von der Seite, leicht von hinten: Wand vor der Figur verdeckt nichts
+    cameraTarget: [0, 90, 15],
+    tips: ['Hände auf Schulterhöhe an der Wand abstützen', 'Fuß lösen, fast gestrecktes Bein nach hinten heben, Gesäß anspannen', 'Kein Hohlkreuz, Becken bleibt waagerecht'],
     variants: { standard: '/avatars/standing-hip-extension.fbx' },
     defaultVariant: 'standard',
   },
@@ -464,6 +500,294 @@ const EXERCISES: Record<ExerciseKey, ExerciseConfig> = {
     variants: { standard: '/avatars/single-leg-stance-head-turn.fbx' },
     defaultVariant: 'standard',
   },
+  'toe-raise': {
+    label: 'Zehenheben',
+    cameraPos: [228, 117, 282],
+    cameraTarget: [0, 85, 0],
+    tips: ['Hüftbreit stehen, Hände an der Hüfte', 'Fersen bleiben am Boden, Vorfüße und Zehen anheben', 'Oben kurz halten, langsam absenken'],
+    variants: { standard: '/avatars/toe-raise.fbx' },
+    defaultVariant: 'standard',
+  },
+  'standing-quad-stretch': {
+    label: 'Oberschenkelvorderseite dehnen',
+    cameraPos: [-204, 127, -276],
+    cameraTarget: [0, 85, 0],
+    tips: ['Mit einer Hand an der Wand abstützen, Standknie locker', 'Fußgelenk greifen, Ferse sanft Richtung Gesäß ziehen', 'Knie bleiben nebeneinander, Becken leicht nach hinten kippen (kein Hohlkreuz)'],
+    variants: { standard: '/avatars/standing-quad-stretch.fbx' },
+    defaultVariant: 'standard',
+  },
+  'standing-hamstring-stretch': {
+    label: 'Oberschenkelrückseite dehnen',
+    cameraPos: [-360, 123, 110],
+    cameraTarget: [0, 85, -10],
+    tips: ['Ein Bein vor, Ferse am Boden, Zehen hochziehen', 'Hinteres Knie leicht beugen, Gesäß nach hinten schieben', 'Rücken bleibt gerade – Dehnung auf der Rückseite des vorderen Beins'],
+    variants: { standard: '/avatars/standing-hamstring-stretch.fbx' },
+    defaultVariant: 'standard',
+  },
+  'it-band-stretch': {
+    label: 'IT-Band-Dehnung',
+    cameraPos: [120, 127, 361],
+    cameraTarget: [0, 85, -5],
+    tips: ['Bein hinter dem Standbein kreuzen, Fuß flach aufsetzen', 'Hüfte zur Seite des hinteren Beins hinausschieben', 'Oberkörper neigt sich als Gegengewicht zur anderen Seite'],
+    variants: { standard: '/avatars/it-band-stretch.fbx' },
+    defaultVariant: 'standard',
+  },
+  'standing-side-bend': {
+    label: 'Seitliche Rumpfneigung',
+    cameraPos: [72, 126, 372],
+    cameraTarget: [0, 92, 0],
+    tips: ['Füße hüftbreit, Knie locker', 'Langsam zur Seite neigen, die Hand gleitet am Bein nach unten', 'Nicht nach vorn oder hinten kippen – Dehnung an der Gegenseite'],
+    variants: { standard: '/avatars/standing-side-bend.fbx' },
+    defaultVariant: 'standard',
+  },
+  'codman-pendulum': {
+    label: 'Pendeln (Codman)',
+    cameraPos: [-252, 145, 237],
+    cameraTarget: [0, 85, 15],
+    tips: ['Mit der gesunden Hand auf einer Stuhllehne abstützen', 'Betroffenen Arm ganz locker hängen lassen', 'Kleine Kreise durch leichtes Wiegen des Körpers – nicht aus der Schulter'],
+    variants: { standard: '/avatars/codman-pendulum.fbx' },
+    defaultVariant: 'standard',
+  },
+  'scapular-retraction': {
+    label: 'Schulterblatt-Retraktion',
+    cameraPos: [-108, 182, -312],
+    cameraTarget: [0, 110, 0],
+    tips: ['Aufrecht stehen, Arme hängen locker', 'Schulterblätter zur Wirbelsäule ziehen – Schultern bleiben unten', '5 Sekunden halten, ruhig weiteratmen, langsam lösen'],
+    variants: { standard: '/avatars/scapular-retraction.fbx' },
+    defaultVariant: 'standard',
+  },
+  'shoulder-shrug': {
+    label: 'Schulterheben',
+    cameraPos: [132, 164, 312],
+    cameraTarget: [0, 110, 0],
+    tips: ['Schultern langsam (3 Sekunden) Richtung Ohren ziehen', 'Kurz halten, dann rasch fallen lassen', 'Nachspüren: Unterschied zwischen Anspannung und Entspannung'],
+    variants: { standard: '/avatars/shoulder-shrug.fbx' },
+    defaultVariant: 'standard',
+  },
+  'standing-chin-tuck': {
+    label: 'Kinneinzug',
+    cameraPos: [240, 154, -11],
+    cameraTarget: [0, 128, -5],
+    tips: ['Aufrecht, Blick geradeaus', 'Kinn waagerecht nach hinten schieben – kein Nicken', 'Hals wird lang, kurz halten und lösen'],
+    variants: { standard: '/avatars/standing-chin-tuck.fbx' },
+    defaultVariant: 'standard',
+  },
+  'neck-rotation': {
+    label: 'HWS-Rotation',
+    cameraPos: [84, 178, 288],
+    cameraTarget: [0, 130, 0],
+    tips: ['Aufrecht stehen, Schultern bleiben ruhig', 'Kopf langsam drehen, Kinn bleibt waagerecht', '5 Sekunden halten, nicht über die Schmerzgrenze'],
+    variants: { standard: '/avatars/neck-rotation.fbx' },
+    defaultVariant: 'standard',
+  },
+  'upper-trapezius-stretch': {
+    label: 'Trapezius-Dehnung',
+    cameraPos: [84, 179, 288],
+    cameraTarget: [0, 125, 0],
+    tips: ['Hand der Dehnseite hinter den Rücken – Schulter bleibt unten', 'Andere Hand liegt nur sanft auf dem Kopf, nicht ziehen', 'Kopf zur Seite und leicht nach vorn neigen, ruhig atmen'],
+    variants: { standard: '/avatars/upper-trapezius-stretch.fbx' },
+    defaultVariant: 'standard',
+  },
+  'scalene-stretch': {
+    label: 'Skalenus-Dehnung',
+    cameraPos: [72, 179, 288],
+    cameraTarget: [0, 125, 0],
+    tips: ['Hand hält das Schlüsselbein der Dehnseite sanft unten', 'Kopf zur Gegenseite und leicht nach hinten neigen', 'Dehnung seitlich vorn am Hals – ruhig weiteratmen'],
+    variants: { standard: '/avatars/scalene-stretch.fbx' },
+    defaultVariant: 'standard',
+  },
+  'ankle-circles': {
+    label: 'Sprunggelenk-Kreisen',
+    cameraPos: [150, 115, 245],
+    cameraTarget: [0, 62, 25],
+    tips: ['Aufrecht sitzen, ein Bein locker anheben', 'Fuß langsam kreisen – erst in die eine, dann in die andere Richtung', 'Knie und Oberschenkel bleiben ruhig'],
+    variants: { standard: '/avatars/ankle-circles.fbx' },
+    defaultVariant: 'standard',
+  },
+  'seated-pelvic-tilt': {
+    label: 'Beckenkippung im Sitzen',
+    cameraPos: [230, 105, 60],
+    cameraTarget: [0, 75, 10],
+    tips: ['Aufrecht sitzen, Füße flach auf dem Boden', 'Becken nach vorn kippen (Hohlkreuz), dann nach hinten (Rundrücken)', 'Kleine, kontrollierte Bewegung – Oberkörper bleibt ruhig'],
+    variants: { standard: '/avatars/seated-pelvic-tilt.fbx' },
+    defaultVariant: 'standard',
+  },
+  'seated-trunk-rotation': {
+    label: 'Rumpfdrehung im Sitzen',
+    cameraPos: [80, 130, 230],
+    cameraTarget: [0, 80, 10],
+    tips: ['Aufrecht sitzen, Arme vor der Brust verschränken', 'Oberkörper langsam zur Seite drehen, Becken bleibt gerade', 'Kurz halten, beim Ausatmen minimal weiter, dann andere Seite'],
+    variants: { standard: '/avatars/seated-trunk-rotation.fbx' },
+    defaultVariant: 'standard',
+  },
+  'seated-scapula-dips': {
+    label: 'Skapula-Dips im Sitzen',
+    cameraPos: [160, 125, 190],
+    cameraTarget: [0, 80, 0],
+    tips: ['Hände neben dem Gesäß auf die Sitzfläche, Finger nach vorn', 'Schulterblätter nach unten ziehen – der Körper hebt sich leicht', 'Ellbogen bleiben leicht gebeugt, Nacken bleibt lang'],
+    variants: { standard: '/avatars/seated-scapula-dips.fbx' },
+    defaultVariant: 'standard',
+  },
+  'seated-figure-4': {
+    label: 'Figure-4 im Sitzen',
+    cameraPos: [90, 130, 240],
+    cameraTarget: [0, 70, 20],
+    tips: ['Knöchel knapp oberhalb des anderen Knies ablegen', 'Knie sinkt locker nach außen', 'Mit geradem Rücken aus der Hüfte nach vorn neigen – Dehnung im Gesäß'],
+    variants: { standard: '/avatars/seated-figure-4.fbx' },
+    defaultVariant: 'standard',
+  },
+  'seated-head-nod': {
+    label: 'Kopfnicken',
+    cameraPos: [200, 130, 130],
+    cameraTarget: [0, 95, 0],
+    tips: ['Aufrecht sitzen, Schultern bleiben ruhig', 'Kinn langsam Richtung Brust, dann Blick sanft nach oben', 'Nur so weit, wie es schmerzfrei geht'],
+    variants: { standard: '/avatars/seated-head-nod.fbx' },
+    defaultVariant: 'standard',
+  },
+  'seated-thoracic-rotation': {
+    label: 'Brustkorbdrehung',
+    cameraPos: [80, 130, 230],
+    cameraTarget: [0, 80, 10],
+    tips: ['Aufrecht sitzen, Arme vor der Brust verschränken', 'Oberkörper so weit wie möglich zur Seite drehen – Becken bleibt gerade', 'Kurz halten, dann zur anderen Seite'],
+    variants: { standard: '/avatars/seated-thoracic-rotation.fbx' },
+    defaultVariant: 'standard',
+  },
+  'thoracic-extension-chair': {
+    label: 'BWS-Extension am Stuhl',
+    cameraPos: [210, 130, 90],
+    cameraTarget: [0, 85, -5],
+    tips: ['Mit dem Rücken an die Lehne setzen, Hände hinter dem Kopf', 'Oberen Rücken sanft über die Lehnenkante strecken, Brustkorb hebt sich', '3 Sekunden halten, dann langsam aufrichten'],
+    variants: { standard: '/avatars/thoracic-extension-chair.fbx' },
+    defaultVariant: 'standard',
+  },
+  'seated-knee-extension-band': {
+    label: 'Knieextension mit Theraband',
+    cameraPos: [160, 95, 190],
+    cameraTarget: [0, 50, 40],
+    tips: ['Theraband um beide Knöchel, Hände halten die Sitzfläche', 'Ein Knie langsam gegen den Widerstand strecken, Zehen anziehen', 'Kurz halten, kontrolliert zurück – Oberschenkel bleibt auf dem Stuhl'],
+    variants: { standard: '/avatars/seated-knee-extension-band.fbx' },
+    defaultVariant: 'standard',
+  },
+  'single-leg-wall-sit': {
+    label: 'Wandsitz einbeinig',
+    cameraPos: [240, 120, 140],
+    cameraTarget: [0, 65, 15],
+    tips: ['Rücken flach an der Wand, Knie über dem Knöchel (90°)', 'Ein Bein gestreckt nach vorn heben, Zehen anziehen', 'Halten, ruhig atmen – dann Seite wechseln'],
+    variants: { standard: '/avatars/single-leg-wall-sit.fbx' },
+    defaultVariant: 'standard',
+  },
+  'wall-walk': {
+    label: 'Wand-Kriechgang',
+    cameraPos: [288, 175, -183],
+    cameraTarget: [0, 115, 15],
+    tips: ['Vor die Wand stellen, Fingerspitzen auf Schulterhöhe', 'Mit den Fingern Schritt für Schritt die Wand hinaufkrabbeln', 'Nur so weit, wie es schmerzfrei geht – dann langsam wieder herunter'],
+    variants: { standard: '/avatars/wall-walk.fbx' },
+    defaultVariant: 'standard',
+  },
+  'standing-calf-stretch': {
+    label: 'Wadendehnung an der Wand',
+    cameraPos: [288, 133, -36],
+    cameraTarget: [0, 85, 0],
+    tips: ['Hände auf Schulterhöhe an die Wand', 'Ein Bein weit nach hinten, Ferse bleibt am Boden, Knie gestreckt', 'Becken zur Wand schieben, bis es in der Wade zieht – halten'],
+    variants: { standard: '/avatars/standing-calf-stretch.fbx' },
+    defaultVariant: 'standard',
+  },
+  'step-up': {
+    label: 'Step-Up',
+    cameraPos: [300, 151, 187],
+    cameraTarget: [0, 85, 25],
+    tips: ['Ganzen Fuß auf die Stufe setzen', 'Über das vordere Bein hochdrücken, bis es gestreckt ist', 'Kontrolliert heruntersteigen, Knie zeigt über die Fußspitze'],
+    variants: { standard: '/avatars/step-up.fbx' },
+    defaultVariant: 'standard',
+  },
+  'bulgarian-split-squat': {
+    label: 'Bulgarian Split Squat',
+    cameraPos: [288, 151, 161],
+    cameraTarget: [0, 85, 35],
+    tips: ['Hinteren Fußrücken auf den Stuhl legen', 'Becken senkrecht absenken, bis der vordere Oberschenkel fast waagerecht ist', 'Über die vordere Ferse kraftvoll hochdrücken'],
+    variants: { standard: '/avatars/bulgarian-split-squat.fbx' },
+    defaultVariant: 'standard',
+  },
+  'doorway-pec-stretch': {
+    label: 'Türrahmen-Dehnung',
+    cameraPos: [108, 205, -288],
+    cameraTarget: [0, 115, 0],
+    tips: ['Unterarm senkrecht an den Rahmen, Ellbogen auf Schulterhöhe', 'Kleiner Schritt nach vorn, Oberkörper leicht vom Arm wegdrehen', 'Dehnung in Brust und vorderer Schulter – ruhig weiteratmen'],
+    variants: { standard: '/avatars/doorway-pec-stretch.fbx' },
+    defaultVariant: 'standard',
+  },
+  'terminal-knee-extension': {
+    label: 'Terminale Knieextension',
+    cameraPos: [240, 157, 222],
+    cameraTarget: [0, 85, 30],
+    tips: ['Theraband hinter dem Knie, vorn befestigt', 'Aus leicht gebeugtem Knie kräftig ganz durchstrecken', 'Oberschenkel anspannen, kurz halten, langsam zurück'],
+    variants: { standard: '/avatars/terminal-knee-extension.fbx' },
+    defaultVariant: 'standard',
+  },
+  'band-external-rotation': {
+    label: 'Außenrotation mit Theraband',
+    cameraPos: [120, 172, 286],
+    cameraTarget: [0, 100, 10],
+    tips: ['Ellbogen 90° gebeugt, Oberarm bleibt am Körper', 'Unterarm wie ein Zeiger nach außen drehen', 'Langsam zurück – die Schulterblätter bleiben hinten'],
+    variants: { standard: '/avatars/band-external-rotation.fbx' },
+    defaultVariant: 'standard',
+  },
+  'band-internal-rotation': {
+    label: 'Innenrotation mit Theraband',
+    cameraPos: [120, 172, 286],
+    cameraTarget: [0, 100, 10],
+    tips: ['Ellbogen 90° gebeugt, Oberarm bleibt am Körper', 'Unterarm zur Körpermitte drehen', 'Kontrolliert zurück, nicht schwingen'],
+    variants: { standard: '/avatars/band-internal-rotation.fbx' },
+    defaultVariant: 'standard',
+  },
+  'overhead-band-pull': {
+    label: 'Überkopf-Zug mit Theraband',
+    cameraPos: [156, 180, 312],
+    cameraTarget: [0, 120, 0],
+    tips: ['Band mit beiden Händen vor dem Körper spannen', 'Über den Kopf und etwas nach hinten ziehen, Ellbogen nah an den Ohren', 'Kein Hohlkreuz – kontrolliert zurück'],
+    variants: { standard: '/avatars/overhead-band-pull.fbx' },
+    defaultVariant: 'standard',
+  },
+  'band-dorsiflexion': {
+    label: 'Dorsalflexion mit Band',
+    cameraPos: [190, 110, 190],
+    cameraTarget: [0, 30, 45],
+    tips: ['Langsitz, Band um den Fußballen, Enden in den Händen', 'Fußspitze gegen den Widerstand Richtung Schienbein ziehen', 'Langsam lösen, Knie bleibt gestreckt'],
+    variants: { standard: '/avatars/band-dorsiflexion.fbx' },
+    defaultVariant: 'standard',
+  },
+  'band-eversion-inversion': {
+    label: 'Eversion/Inversion mit Band',
+    cameraPos: [160, 100, 220],
+    cameraTarget: [0, 25, 55],
+    tips: ['Langsitz, Band um den Vorfuß, vorn befestigt', 'Fuß gegen den Widerstand nach außen, dann nach innen drehen', 'Bewegung nur aus dem Sprunggelenk, Knie zeigt nach oben'],
+    variants: { standard: '/avatars/band-eversion-inversion.fbx' },
+    defaultVariant: 'standard',
+  },
+  'pelvic-floor-seated': {
+    label: 'Beckenbodenkontrolle',
+    cameraPos: [190, 120, 150],
+    cameraTarget: [0, 80, 10],
+    tips: ['Entspannt aufrecht sitzen', 'Beckenboden anspannen wie beim Anhalten des Urinstrahls, 5 Sekunden halten', 'Ganz lösen – Bauch und Gesäß bleiben locker, ruhig weiteratmen'],
+    variants: { standard: '/avatars/pelvic-floor-seated.fbx' },
+    defaultVariant: 'standard',
+  },
+  'diaphragmatic-breathing': {
+    label: 'Zwerchfellatmung',
+    cameraPos: [160, 60, 15],
+    cameraTarget: [0, 20, -10],
+    tips: ['Rückenlage, Knie angewinkelt, eine Hand auf dem Bauch', 'Durch die Nase in den Bauch einatmen – die Hand hebt sich, die Brust bleibt ruhig', 'Langsam durch den Mund ausatmen'],
+    variants: { standard: '/avatars/diaphragmatic-breathing.fbx' },
+    defaultVariant: 'standard',
+  },
+  'pursed-lip-breathing': {
+    label: 'Lippenbremse',
+    cameraPos: [190, 125, 110],
+    cameraTarget: [0, 90, 5],
+    tips: ['Entspannt sitzen, Schultern locker', 'Durch die Nase einatmen', 'Langsam durch leicht geschlossene Lippen ausatmen – etwa doppelt so lang'],
+    variants: { standard: '/avatars/pursed-lip-breathing.fbx' },
+    defaultVariant: 'standard',
+  },
 };
 
 function resolveAvatarPath(config: ExerciseConfig, bodyType: BodyType): string {
@@ -637,6 +961,42 @@ const EXERCISE_NAME_TO_KEY: Record<string, ExerciseKey> = {
   'Hüftabduktion im Stand': 'standing-hip-abduction',
   'Einbeinstand': 'single-leg-stance',
   'Einbeinstand mit Kopfdrehung': 'single-leg-stance-head-turn',
+  'Zehenheben (Toe Raise)': 'toe-raise',
+  'Oberschenkelvorderseite dehnen': 'standing-quad-stretch',
+  'Oberschenkelrückseite dehnen (Hamstring-Stretch)': 'standing-hamstring-stretch',
+  'IT-Band-Dehnung': 'it-band-stretch',
+  'Seitliche Rumpfneigung im Stand': 'standing-side-bend',
+  'Pendeln (Codman-Pendel)': 'codman-pendulum',
+  'Schulterblatt-Retraktion': 'scapular-retraction',
+  'Schulterheben und -senken': 'shoulder-shrug',
+  'Kinneinzug (Chin Tuck)': 'standing-chin-tuck',
+  'HWS-Rotation': 'neck-rotation',
+  'Oberer Trapezius Dehnung': 'upper-trapezius-stretch',
+  'Skalenus-Dehnung': 'scalene-stretch',
+  'Sprunggelenk-Kreisen': 'ankle-circles',
+  'Beckenkippung im Sitzen': 'seated-pelvic-tilt',
+  'Rumpfdrehung im Sitzen': 'seated-trunk-rotation',
+  'Skapula-Dips im Sitzen': 'seated-scapula-dips',
+  'Hüftrotation im Sitzen (Figure-4)': 'seated-figure-4',
+  'Kopfnicken (Flexion/Extension im Sitzen)': 'seated-head-nod',
+  'Brustkorbdrehung im Sitzen': 'seated-thoracic-rotation',
+  'BWS-Extension über Stuhllehne': 'thoracic-extension-chair',
+  'Knieextension im Sitzen mit Theraband': 'seated-knee-extension-band',
+  'Wandsitz einbeinig': 'single-leg-wall-sit',
+  'Wand-Kriechgang': 'wall-walk',
+  'Wadendehnung (stehend)': 'standing-calf-stretch',
+  'Step-Up': 'step-up',
+  'Bulgarian Split Squat': 'bulgarian-split-squat',
+  'Brustmuskeldehnung (Türrahmen-Stretch)': 'doorway-pec-stretch',
+  'Terminale Knieextension (TKE)': 'terminal-knee-extension',
+  'Theraband Außenrotation': 'band-external-rotation',
+  'Theraband Innenrotation': 'band-internal-rotation',
+  'Überkopf-Theraband-Zug': 'overhead-band-pull',
+  'Widerstandsband Dorsalflexion': 'band-dorsiflexion',
+  'Widerstandsband Eversion/Inversion': 'band-eversion-inversion',
+  'Beckenbodenkontrolle': 'pelvic-floor-seated',
+  'Zwerchfellatmung im Rückenliegen': 'diaphragmatic-breathing',
+  'Lippenbremse': 'pursed-lip-breathing',
 };
 
 function getExerciseKey(name: string): ExerciseKey | null {
