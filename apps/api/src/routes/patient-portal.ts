@@ -1,6 +1,8 @@
 import { Router, type Response } from 'express';
 import Anthropic from '@anthropic-ai/sdk';
 import { prisma } from '../lib/prisma.js';
+import { parseSupportBody } from '../lib/support.js';
+import { notifySupport } from '../lib/supportNotify.js';
 import { KAI_DAILY_LIMIT, buildKaiPrompt, type KaiAdaptationContext } from '../lib/kai.js';
 
 const router = Router();
@@ -227,6 +229,57 @@ router.post('/:token/chat', async (req, res) => {
       error: 'Kai ist gerade nicht erreichbar. Versuche es in ein paar Minuten.',
     });
   }
+});
+
+// POST /api/v1/p/:token/support — „Technisches Problem?“ aus dem Portal.
+// Gespeichert wird nur die Praxis, nicht die Patient:in (siehe SupportReport
+// im Schema). Fragen zur Übung/Schmerzen gehören an die Praxis, nicht hierher.
+const PORTAL_AREAS = ['Patientenportal (Link)'] as const;
+
+router.post('/:token/support', async (req, res) => {
+  const patient = await prisma.patient.findUnique({
+    where: { magicLinkToken: req.params.token },
+    select: { practiceId: true, magicLinkExpiresAt: true, practice: { select: { name: true } } },
+  });
+  if (!patient || (patient.magicLinkExpiresAt && patient.magicLinkExpiresAt < new Date())) {
+    res.status(404).json({ error: 'Ungültiger Link' });
+    return;
+  }
+
+  const parsed = parseSupportBody(
+    { ...req.body, category: 'bug', area: PORTAL_AREAS[0] },
+    { allowedAreas: PORTAL_AREAS },
+  );
+  if ('error' in parsed) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+  const { category, area, message, techInfo } = parsed.data;
+
+  const report = await prisma.supportReport.create({
+    data: {
+      source: 'patient',
+      category,
+      area,
+      message,
+      techInfo: techInfo ?? undefined,
+      practiceId: patient.practiceId,
+    },
+    select: { id: true },
+  });
+
+  void notifySupport({
+    id: report.id,
+    source: 'patient',
+    category,
+    area,
+    message,
+    replyEmail: null,
+    practiceName: patient.practice?.name ?? null,
+    techInfo,
+  });
+
+  res.status(201).json({ ok: true });
 });
 
 export { router as patientPortalRouter };

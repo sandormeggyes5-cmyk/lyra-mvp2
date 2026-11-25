@@ -5,9 +5,11 @@ interface Props {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  // 'lg' für Dialoge mit zwei Spalten (z. B. Vorlagen-Auswahl).
+  size?: 'md' | 'lg';
 }
 
-export function Modal({ title, onClose, children, footer }: Props) {
+export function Modal({ title, onClose, children, footer, size = 'md' }: Props) {
   // Scrollen sperren während Modal offen
   useEffect(() => {
     document.body.style.overflow = 'hidden';
@@ -30,7 +32,7 @@ export function Modal({ title, onClose, children, footer }: Props) {
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/40 backdrop-blur-sm overscroll-contain"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="w-full max-w-md bg-white rounded-xl shadow-lg flex flex-col gap-0 overflow-hidden overscroll-contain">
+      <div className={`w-full ${size === 'lg' ? 'max-w-4xl' : 'max-w-md'} bg-white rounded-xl shadow-lg flex flex-col gap-0 overflow-hidden overscroll-contain`}>
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200">
           <h2 id="modal-title" className="font-display text-headline text-neutral-900">{title}</h2>

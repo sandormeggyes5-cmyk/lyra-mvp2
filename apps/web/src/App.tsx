@@ -8,6 +8,10 @@ import { PatientDetailPage } from './pages/PatientDetailPage.tsx';
 import { PatientPortalPage } from './pages/PatientPortalPage.tsx';
 import { ProgramBuilderPage } from './pages/ProgramBuilderPage.tsx';
 import { ExerciseLibraryPage } from './pages/ExerciseLibraryPage.tsx';
+import { PracticeContentPage } from './pages/PracticeContentPage.tsx';
+import { HelpPage } from './pages/HelpPage.tsx';
+import { ReportProblemPage } from './pages/ReportProblemPage.tsx';
+import { SupportInboxPage } from './pages/SupportInboxPage.tsx';
 import { Spinner } from './components/ui/Spinner.tsx';
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -24,6 +28,16 @@ function AdminRoute({ children }: { children: ReactNode }) {
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner className="py-0" /></div>;
   if (!user) return <Navigate to="/login" replace />;
   if (user.role !== 'admin') return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
+// Nur für das PhysioPilot-Team (nicht Praxis-Admins) — die API prüft selbst
+// noch einmal.
+function SupportStaffRoute({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="min-h-screen flex items-center justify-center"><Spinner className="py-0" /></div>;
+  if (!user) return <Navigate to="/login" replace />;
+  if (!user.isSupportStaff) return <Navigate to="/" replace />;
   return <>{children}</>;
 }
 
@@ -44,6 +58,10 @@ function AppRoutes() {
       <Route path="/patients/:patientId/programs/new" element={<ProtectedRoute><ProgramBuilderPage mode="create" /></ProtectedRoute>} />
       <Route path="/programs/:programId/edit" element={<ProtectedRoute><ProgramBuilderPage mode="edit" /></ProtectedRoute>} />
       <Route path="/exercises" element={<AdminRoute><ExerciseLibraryPage /></AdminRoute>} />
+      <Route path="/vorlagen" element={<ProtectedRoute><PracticeContentPage /></ProtectedRoute>} />
+      <Route path="/hilfe" element={<ProtectedRoute><HelpPage /></ProtectedRoute>} />
+      <Route path="/hilfe/problem-melden" element={<ProtectedRoute><ReportProblemPage /></ProtectedRoute>} />
+      <Route path="/support" element={<SupportStaffRoute><SupportInboxPage /></SupportStaffRoute>} />
       <Route path="/p/:token" element={<PatientPortalPage />} />
       <Route path="*" element={<Placeholder title="404 — Seite nicht gefunden" />} />
     </Routes>

@@ -18,6 +18,11 @@ enum ConsentEventType {
   revoked
 }
 
+enum SupportReportSource {
+  therapist
+  patient
+}
+
 enum ProgramStatus {
   active
   paused
@@ -34,28 +39,34 @@ model Practice {
   users              User[]
   patients           Patient[]
   adaptations        ExerciseAdaptation[]
+  exercises          Exercise[]
+  programTemplates   ProgramTemplate[]
+  supportReports     SupportReport[]
 }
 
 // practiceId nullable: better-auth erstellt den User zuerst (ohne Praxis-Kontext),
 // die Registration-Route setzt practiceId + role direkt danach in einer DB-Transaktion.
 // Alle geschützten Routen prüfen, dass practiceId gesetzt ist.
 model User {
-  id            String            @id
-  practiceId    String?
-  practice      Practice?         @relation(fields: [practiceId], references: [id])
-  email         String            @unique
-  emailVerified Boolean           @default(false)
-  name          String
-  image         String?
-  role          UserRole          @default(therapist)
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  programs            ExerciseProgram[]      @relation("ProgramTherapist")
-  updatedPrograms     ExerciseProgram[]      @relation("ProgramUpdatedBy")
-  programSnapshots    ProgramSnapshot[]
-  consentEvents       PatientConsentEvent[]
+  id               String                @id
+  practiceId       String?
+  practice         Practice?             @relation(fields: [practiceId], references: [id])
+  email            String                @unique
+  emailVerified    Boolean               @default(false)
+  name             String
+  image            String?
+  role             UserRole              @default(therapist)
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  sessions         Session[]
+  accounts         Account[]
+  programs         ExerciseProgram[]     @relation("ProgramTherapist")
+  updatedPrograms  ExerciseProgram[]     @relation("ProgramUpdatedBy")
+  programSnapshots ProgramSnapshot[]
+  consentEvents    PatientConsentEvent[]
+  createdExercises Exercise[]            @relation("ExerciseCreatedBy")
+  createdTemplates ProgramTemplate[]     @relation("TemplateCreatedBy")
+  supportReports   SupportReport[]
 }
 
 model Patient {
@@ -90,7 +101,7 @@ model PatientConsentEvent {
   patient   Patient          @relation(fields: [patientId], references: [id])
   type      ConsentEventType
 
-  occurredAt DateTime @default(now())
+  occurredAt  DateTime @default(now())
   // Version des Einwilligungstexts — validiert gegen CONSENT_TEXT_VERSIONS
   // in lib/consent.ts, kein Freitext.
   textVersion String
@@ -129,6 +140,23 @@ model Exercise {
   exerciseType String // "Mobilisation" | "Kräftigung" | "Dehnung" | "Stabilisation" | "Koordination" | "Atmung"
   position     String // "Rückenlage" | "Bauchlage" | "Seitlage" | "Vierfüßler" | "Sitz" | "Stand"
   equipment    String[] @default([]) // "ohne" | "Theraband" | "Ball" | "Stuhl" | "Wand" | "Matte"
+
+  // ── Praxiseigene Übungen (TASK_VORLAGEN.md, Teil A) ────────────────────
+  // isSystem = true: geteilte Bibliothek, von uns geseedet (practiceId null).
+  // isSystem = false: von einer Praxis angelegt. Mandantentrenner: niemals in
+  // anderen Praxen sichtbar oder verordenbar — siehe exercises.ts (Lesen) und
+  // assertExercisesBelongToTenant() in programs.ts (Verordnen). Die Datenbank
+  // erzwingt isSystem = (practiceId IS NULL) per CHECK-Constraint.
+  // Freigabe eigener Übungen: durch Therapeut:innen der eigenen Praxis.
+  isSystem      Boolean               @default(true)
+  practiceId    String?
+  practice      Practice?             @relation(fields: [practiceId], references: [id], onDelete: Restrict)
+  createdById   String?
+  createdBy     User?                 @relation("ExerciseCreatedBy", fields: [createdById], references: [id])
+  createdAt     DateTime              @default(now())
+  templateItems ProgramTemplateItem[]
+
+  @@index([practiceId])
 }
 
 model ExerciseProgram {
@@ -154,6 +182,84 @@ model ExerciseProgram {
   updatedBy   User?    @relation("ProgramUpdatedBy", fields: [updatedById], references: [id])
 
   snapshots ProgramSnapshot[]
+
+  // ── Herkunft (TASK_VORLAGEN.md, Teil B/C) ────────────────────────────────
+  // Aus welcher Vorlage das Programm angelegt wurde. Nur beim Anlegen
+  // gesetzt, danach unveränderlich. Grundlage für die aggregierte
+  // Nutzungsauswertung. Lässt indirekt auf die Indikation schließen →
+  // NIEMALS im Patientenportal, an Kai oder in Einzel-Exporten ausgeben.
+  sourceTemplateId String?
+  sourceTemplate   ProgramTemplate? @relation(fields: [sourceTemplateId], references: [id], onDelete: SetNull)
+
+  @@index([sourceTemplateId])
+}
+
+// ── PROGRAMMVORLAGEN (TASK_VORLAGEN.md, Teil B) ─────────────────────────────
+// Regulatorisch verbindlich: Eine Vorlage ist ein Inhalt, keine Empfehlung.
+// Das System schlägt nie von sich aus eine Vorlage für eine Patientin/einen
+// Patienten vor und filtert nicht nach Patientenmerkmalen. Die Therapeut:in
+// wählt selbst aus; die Übernahme kopiert die Übungen ins Programm (im
+// Browser), danach ist alles frei editierbar.
+//
+// Phasen sind eigene Vorlagen mit gemeinsamem groupKey (sortiert über
+// phaseOrder) — ein Phasenwechsel ist ein neues Programm, kein Automatismus.
+model ProgramTemplate {
+  id                String  @id @default(cuid())
+  titleDe           String // "Nach VKB-Plastik"
+  phaseLabelDe      String? // "Phase 2 · Woche 3–6"
+  groupKey          String // fasst Phasen zusammen, z. B. "vkb-plastik"
+  phaseOrder        Int     @default(0)
+  bodyRegion        String // gleiche Werte wie Exercise.bodyRegion
+  descriptionDe     String // Zielsetzung der Phase
+  progressionNoteDe String? // Kriterien für den Wechsel — nur Text für die Therapeut:in
+  durationDays      Int? // Vorschlag für das Enddatum, frei änderbar
+
+  // Wie bei Exercise: System-Vorlage (practiceId null) oder praxiseigene.
+  // CHECK isSystem = (practiceId IS NULL) in der Migration.
+  isSystem    Boolean   @default(true)
+  practiceId  String?
+  practice    Practice? @relation(fields: [practiceId], references: [id], onDelete: Restrict)
+  createdById String?
+  createdBy   User?     @relation("TemplateCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  // Fachliche Freigabe: ungeprüfte Vorlagen können in production nicht als
+  // Herkunft eines Programms gespeichert werden (programs.ts).
+  isValidated Boolean   @default(false)
+  validatedBy String?
+  validatedAt DateTime?
+  sourceNote  String?
+
+  // Archiviert statt gelöscht, sobald Programme die Vorlage als Herkunft
+  // haben — sonst ginge die Verknüpfung für den Datenpool verloren.
+  archivedAt DateTime?
+
+  items     ProgramTemplateItem[]
+  programs  ExerciseProgram[]
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+
+  @@index([practiceId])
+  @@index([groupKey])
+}
+
+// Bewusst ohne Anpassungen (ExerciseAdaptation) und ohne Therapeuten-Notiz
+// zum Patienten: beides ist patientenbezogen (TASK_ADAPTATIONS.md).
+// noteDe ist ein allgemeiner Ausführungshinweis der Vorlage.
+model ProgramTemplateItem {
+  id               String          @id @default(cuid())
+  templateId       String
+  template         ProgramTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  exerciseId       String
+  exercise         Exercise        @relation(fields: [exerciseId], references: [id])
+  sets             Int
+  reps             Int
+  holdSeconds      Int?
+  frequencyPerWeek Int
+  order            Int
+  noteDe           String?
+
+  @@unique([templateId, order])
+  @@index([exerciseId])
 }
 
 // Append-only Snapshot-Log: bildet ab, "was galt wann" für ein Programm.
@@ -171,7 +277,7 @@ model ProgramSnapshot {
   validFrom DateTime
   // { startDate, endDate, status, items: [{ exerciseId, sets, reps,
   //   holdSeconds, frequencyPerWeek, order, therapistNote, adaptationIds }] }
-  snapshot Json
+  snapshot  Json
 
   changedById String
   changedBy   User   @relation(fields: [changedById], references: [id])
@@ -308,10 +414,32 @@ model Account {
 }
 
 model Verification {
-  id         String    @id
+  id         String   @id
   identifier String
   value      String
   expiresAt  DateTime
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// Meldungen aus „Hilfe & Kontakt“ (Therapeut:innen) und aus dem Patienten-
+// portal. Bewusst ohne Patientenbezug: Meldungen aus dem Portal speichern nur
+// die Praxis, nicht die Patient:in — die Beschreibung soll keine
+// Gesundheitsdaten enthalten (Hinweis im Formular).
+model SupportReport {
+  id         String              @id @default(cuid())
+  source     SupportReportSource
+  category   String // "bug" | "question" | "idea"
+  area       String? // z. B. "Programm-Builder"
+  message    String
+  replyEmail String? // Therapeut:innen: E-Mail des Kontos
+  techInfo   Json? // nur mit Zustimmung: Seite, Browser, Uhrzeit
+  status     String              @default("open")
+  practiceId String?
+  practice   Practice?           @relation(fields: [practiceId], references: [id], onDelete: SetNull)
+  userId     String?
+  user       User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt  DateTime            @default(now())
+
+  @@index([createdAt])
 }

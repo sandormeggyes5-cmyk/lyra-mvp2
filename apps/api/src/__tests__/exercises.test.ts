@@ -3,7 +3,7 @@ import request from 'supertest';
 
 vi.mock('../lib/prisma.js', () => ({
   prisma: {
-    exercise: { findMany: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
+    exercise: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
     exerciseAdaptation: { findMany: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
   },
 }));
@@ -40,6 +40,8 @@ const validatedExercise = {
   bodyRegion: 'Rücken',
   difficulty: 1,
   isValidated: true,
+  isSystem: true,
+  practiceId: null,
 };
 
 const unvalidatedExercise = {
@@ -48,6 +50,8 @@ const unvalidatedExercise = {
   bodyRegion: 'LWS',
   difficulty: 1,
   isValidated: false,
+  isSystem: true,
+  practiceId: null,
 };
 
 function mockSessionForRole(role: string) {
@@ -89,7 +93,7 @@ describe('GET /api/v1/exercises — Sichtbarkeit fachlich nicht freigegebener Ü
 
 describe('GET /api/v1/exercises/:id — Sichtbarkeit fachlich nicht freigegebener Anpassungen', () => {
   beforeEach(() => {
-    vi.mocked(prisma.exercise.findUnique).mockResolvedValue(validatedExercise as any);
+    vi.mocked(prisma.exercise.findFirst).mockResolvedValue(validatedExercise as any);
   });
 
   it('filtert Anpassungen per Default auf isValidated: true', async () => {
@@ -112,11 +116,11 @@ describe('GET /api/v1/exercises/:id — Sichtbarkeit fachlich nicht freigegebene
   });
 });
 
-// ── Freigabe-Workflow: PUT .../validation — admin-only ──────────────────────
+// ── Freigabe-Workflow: PUT .../validation — System-Übungen nur admin ────────
 
 describe('PUT /api/v1/exercises/:id/validation', () => {
   beforeEach(() => {
-    vi.mocked(prisma.exercise.findUnique).mockResolvedValue(unvalidatedExercise as any);
+    vi.mocked(prisma.exercise.findFirst).mockResolvedValue(unvalidatedExercise as any);
   });
 
   it('lehnt die Anfrage einer Therapeutin ab (403)', async () => {
@@ -159,7 +163,7 @@ describe('PUT /api/v1/exercises/:id/validation', () => {
 
   it('zieht eine Freigabe zurück (Admin, isValidated: false)', async () => {
     mockSessionForRole('admin');
-    vi.mocked(prisma.exercise.findUnique).mockResolvedValue(validatedExercise as any);
+    vi.mocked(prisma.exercise.findFirst).mockResolvedValue(validatedExercise as any);
     vi.mocked(prisma.exercise.update).mockResolvedValue({ ...validatedExercise, isValidated: false } as any);
 
     const res = await request(app)
@@ -175,7 +179,7 @@ describe('PUT /api/v1/exercises/:id/validation', () => {
 
   it('liefert 404 für eine unbekannte Übung', async () => {
     mockSessionForRole('admin');
-    vi.mocked(prisma.exercise.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.exercise.findFirst).mockResolvedValue(null);
 
     const res = await request(app)
       .put('/api/v1/exercises/nicht-existent/validation')

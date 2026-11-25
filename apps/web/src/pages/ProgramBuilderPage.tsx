@@ -1,13 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client.ts';
-import type { Exercise, PatientDetail, Program, ProgramStatus } from '../types.ts';
+import type { Exercise, PatientDetail, Program, ProgramStatus, ProgramTemplate } from '../types.ts';
 import { AppLayout } from '../components/layout/AppLayout.tsx';
 import { Button } from '../components/ui/Button.tsx';
 import { Input } from '../components/ui/Input.tsx';
 import { Spinner } from '../components/ui/Spinner.tsx';
 import { ExercisePicker } from '../components/program-builder/ExercisePicker.tsx';
 import { ProgramItemEditor, type BuilderItem } from '../components/program-builder/ProgramItemEditor.tsx';
+import { TemplatePicker } from '../components/program-builder/TemplatePicker.tsx';
+import { SaveTemplateDialog } from '../components/program-builder/SaveTemplateDialog.tsx';
+import { applyTemplate, templateDisplayName, type ApplyMode } from '../lib/applyTemplate.ts';
 
 const DEFAULT_FREQUENCY_PER_WEEK = 3;
 
@@ -30,6 +33,13 @@ function validateProgramDates(startDate: string, endDate: string): string | null
   if (!startDate) return 'Startdatum ist erforderlich.';
   if (endDate && endDate < startDate) return 'Enddatum darf nicht vor dem Startdatum liegen.';
   return null;
+}
+
+// Ganze Tage zwischen zwei YYYY-MM-DD-Daten (für den Dauer-Vorschlag einer Vorlage).
+function daysBetween(start: string, end: string): number | null {
+  if (!start || !end) return null;
+  const diff = Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000);
+  return diff > 0 ? diff : null;
 }
 
 function buildItemFromExercise(exercise: Exercise): BuilderItem {
@@ -67,6 +77,11 @@ export function ProgramBuilderPage({ mode }: Props) {
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [dateError, setDateError] = useState('');
+  // Herkunft aus einer Vorlage (TASK_VORLAGEN.md, Teil B/C) — nur beim Anlegen.
+  const [sourceTemplate, setSourceTemplate] = useState<ProgramTemplate | null>(null);
+  const [showTemplatePicker, setShowTemplatePicker] = useState(false);
+  const [showSaveTemplate, setShowSaveTemplate] = useState(false);
+  const [notice, setNotice] = useState('');
 
   // Verlassen mit ungespeicherten Änderungen: Tab schließen/neu laden.
   // In-App-Navigation außerhalb dieser Seite (z. B. Klick im Header) lässt
@@ -163,6 +178,21 @@ export function ProgramBuilderPage({ mode }: Props) {
     setDirty(true);
   }
 
+  function handleApplyTemplate(template: ProgramTemplate, applyMode: ApplyMode) {
+    const result = applyTemplate(template, items, applyMode, startDate);
+    setItems(result.items);
+    if (!name.trim() || applyMode === 'replace') setName(result.suggestedName);
+    if (result.suggestedEndDate && !endDate) setEndDate(result.suggestedEndDate);
+    setSourceTemplate(template);
+    setShowTemplatePicker(false);
+    setDirty(true);
+    setNotice(
+      result.skippedNames.length > 0
+        ? `Bereits im Programm, nicht doppelt übernommen: ${result.skippedNames.join(', ')}.`
+        : '',
+    );
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!name.trim()) {
@@ -203,6 +233,7 @@ export function ProgramBuilderPage({ mode }: Props) {
           startDate,
           endDate: endDate || undefined,
           items: payloadItems,
+          sourceTemplateId: sourceTemplate?.id,
         });
       } else {
         await api.put(`/api/v1/programs/${programId}`, {
@@ -243,9 +274,21 @@ export function ProgramBuilderPage({ mode }: Props) {
         </button>
       </div>
 
-      <h1 className="font-display text-headline text-neutral-900 mb-6">
-        {mode === 'create' ? `Neues Programm für ${patientName}` : `Programm bearbeiten: ${patientName}`}
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <h1 className="font-display text-headline text-neutral-900">
+          {mode === 'create' ? `Neues Programm für ${patientName}` : `Programm bearbeiten: ${patientName}`}
+        </h1>
+        <div className="flex gap-2">
+          {mode === 'create' && (
+            <Button type="button" variant="secondary" onClick={() => setShowTemplatePicker(true)}>
+              Aus Vorlage übernehmen
+            </Button>
+          )}
+          <Button type="button" variant="secondary" disabled={items.length === 0} onClick={() => setShowSaveTemplate(true)}>
+            Als Vorlage speichern
+          </Button>
+        </div>
+      </div>
 
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         {/* Linke Spalte: Übungsbibliothek */}
@@ -307,6 +350,21 @@ export function ProgramBuilderPage({ mode }: Props) {
             )}
           </div>
 
+          {sourceTemplate && (
+            <div className="flex items-center justify-between gap-3 rounded-lg bg-primary-50 px-4 py-2 text-body-sm text-primary-800">
+              <span>Aus Vorlage: {templateDisplayName(sourceTemplate)}</span>
+              <button
+                type="button"
+                onClick={() => { setSourceTemplate(null); setDirty(true); }}
+                className="text-xs font-medium underline flex-shrink-0"
+                title="Das Programm nicht als aus dieser Vorlage stammend speichern"
+              >
+                Verknüpfung lösen
+              </button>
+            </div>
+          )}
+          {notice && <p role="status" className="text-xs text-neutral-500">{notice}</p>}
+
           {items.length === 0 ? (
             <div className="text-center py-10 text-body-sm text-neutral-400 bg-white rounded-xl shadow-sm">
               Noch keine Übungen ausgewählt.
@@ -332,6 +390,26 @@ export function ProgramBuilderPage({ mode }: Props) {
           </div>
         </div>
       </form>
+
+      {showTemplatePicker && (
+        <TemplatePicker
+          hasItems={items.length > 0}
+          onClose={() => setShowTemplatePicker(false)}
+          onApply={handleApplyTemplate}
+        />
+      )}
+      {showSaveTemplate && (
+        <SaveTemplateDialog
+          items={items}
+          initialTitle={name}
+          initialDurationDays={daysBetween(startDate, endDate)}
+          onClose={() => setShowSaveTemplate(false)}
+          onSaved={(template) => {
+            setShowSaveTemplate(false);
+            setNotice(`Vorlage „${templateDisplayName(template)}“ gespeichert.`);
+          }}
+        />
+      )}
     </AppLayout>
   );
 }

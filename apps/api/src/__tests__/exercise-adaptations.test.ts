@@ -9,7 +9,7 @@ const mockTx = {
 vi.mock('../lib/prisma.js', () => ({
   prisma: {
     patient: { findFirst: vi.fn() },
-    exercise: { findMany: vi.fn(), findUnique: vi.fn() },
+    exercise: { findMany: vi.fn(), findFirst: vi.fn() },
     exerciseAdaptation: { findMany: vi.fn(), create: vi.fn() },
     exerciseProgram: { create: vi.fn() },
     $transaction: vi.fn(async (cb: (tx: typeof mockTx) => unknown) => cb(mockTx)),
@@ -219,7 +219,7 @@ describe('POST /api/v1/programs — Mandantentrennung bei ExerciseAdaptation (mi
 describe('GET /api/v1/exercises/:id — Mandantentrennung bei verfügbaren Anpassungen', () => {
   beforeEach(() => {
     mockSessionForPractice(PRACTICE_A);
-    vi.mocked(prisma.exercise.findUnique).mockResolvedValue(exerciseBridge as any);
+    vi.mocked(prisma.exercise.findFirst).mockResolvedValue(exerciseBridge as any);
     vi.mocked(prisma.exerciseAdaptation.findMany).mockResolvedValue([]);
   });
 

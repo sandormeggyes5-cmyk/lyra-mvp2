@@ -6,6 +6,7 @@ import { Modal } from '../components/ui/Modal.tsx';
 import { ExerciseAvatar3D, type BodyType } from '../components/ExerciseAvatar3D.tsx';
 import { MuscleMap } from '../components/MuscleMap.tsx';
 import { KaiMark } from '../components/ui/BrandMarks.tsx';
+import { collectTechInfo } from '../lib/support.ts';
 
 // Prototyp (siehe Plan "3D-Avatar-Varianten — Prototyp Kniebeuge"): eine
 // bereits vom Therapeuten zugewiesene ExerciseAdaptation kann eine
@@ -119,6 +120,9 @@ function Portal({ data, token }: { data: PortalData; token: string }) {
 
         {/* Kai Chat */}
         <KaiChat token={token} patientName={data.patient.name} programs={data.programs} />
+
+        <HowItWorks />
+        <PortalHelp token={token} practiceName={data.patient.practice.name} />
       </main>
     </div>
   );
@@ -427,6 +431,145 @@ function KaiChat({ token, patientName, programs }: { token: string; patientName:
         </div>
       )}
     </div>
+  );
+}
+
+// --- So funktioniert's ---
+function HowItWorks() {
+  const steps = [
+    'Programm antippen – der Avatar zeigt dir jede Übung vor.',
+    'Nach dem Training „Einheit erledigt“ tippen und angeben, wie es sich angefühlt hat.',
+    'Fragen zur Ausführung? Kai hilft dir im Chat weiter.',
+  ];
+  return (
+    <section aria-labelledby="howto-title" className="bg-white rounded-xl shadow-sm px-5 py-5 flex flex-col gap-3.5">
+      <h2 id="howto-title" className="font-display font-semibold text-neutral-900">So funktioniert's</h2>
+      <ol className="flex flex-col gap-3">
+        {steps.map((s, i) => (
+          <li key={s} className="flex gap-3 items-start">
+            <span aria-hidden="true" className="flex-shrink-0 w-7 h-7 rounded-full bg-primary-100 text-primary-800 text-body-sm font-bold flex items-center justify-center">{i + 1}</span>
+            <span className="text-body-sm text-neutral-700 leading-relaxed">{s}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+// --- Hilfe: zwei getrennte Wege ---
+// Fachliches (Schmerzen, Fragen zur Übung) gehört zur Praxis, Technisches an
+// uns. Die Meldung speichert keine Patientendaten, nur die Praxis.
+function PortalHelp({ token, practiceName }: { token: string; practiceName: string }) {
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState('');
+  const [includeTechInfo, setIncludeTechInfo] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [sent, setSent] = useState(false);
+
+  async function send() {
+    if (message.trim().length < 10) {
+      setError('Bitte beschreib das Problem in mindestens 10 Zeichen.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const r = await fetch(`/api/v1/p/${token}/support`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message,
+          includeTechInfo,
+          techInfo: includeTechInfo ? collectTechInfo(window.location.pathname) : undefined,
+        }),
+      });
+      if (!r.ok) {
+        const json = await r.json().catch(() => ({}));
+        throw new Error(json.error ?? 'Senden fehlgeschlagen.');
+      }
+      setSent(true);
+      setOpen(false);
+      setMessage('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Senden fehlgeschlagen.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="hilfe-titel" className="flex flex-col gap-3 pt-2">
+      <h2 id="hilfe-titel" className="font-display font-semibold text-neutral-900">Brauchst du Hilfe?</h2>
+
+      <div className="bg-white rounded-xl shadow-sm p-5 flex flex-col gap-2.5">
+        <div className="flex gap-3 items-start">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 text-danger">
+            <path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z" />
+          </svg>
+          <div className="flex flex-col gap-1">
+            <p className="font-semibold text-neutral-900">Schmerzen oder Fragen zur Übung?</p>
+            <p className="text-body-sm text-neutral-500">Wende dich bitte an {practiceName} – dort kennt man deinen Plan.</p>
+          </div>
+        </div>
+        <p className="text-xs text-neutral-500 leading-relaxed">Bei starken oder plötzlichen Schmerzen: Training abbrechen und ärztlichen Rat holen.</p>
+      </div>
+
+      <div className="bg-white rounded-xl shadow-sm p-5 flex flex-col gap-2.5">
+        <div className="flex gap-3 items-start">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 text-primary-600">
+            <rect x="6" y="2" width="12" height="20" rx="2" /><path d="M11 18h2" />
+          </svg>
+          <div className="flex flex-col gap-1">
+            <p className="font-semibold text-neutral-900">Technisches Problem?</p>
+            <p className="text-body-sm text-neutral-500">Avatar lädt nicht, Seite hängt, Knopf reagiert nicht.</p>
+          </div>
+        </div>
+        {sent ? (
+          <p role="status" className="text-body-sm font-medium text-success text-center py-2">Danke! Deine Meldung ist angekommen.</p>
+        ) : (
+          <Button variant="secondary" onClick={() => setOpen(true)} className="w-full justify-center min-h-[48px]">
+            Problem melden
+          </Button>
+        )}
+      </div>
+
+      {open && (
+        <Modal
+          title="Problem melden"
+          onClose={() => setOpen(false)}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setOpen(false)}>Abbrechen</Button>
+              <Button onClick={send} loading={busy}>Meldung senden</Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-4">
+            <div>
+              <label htmlFor="support-message" className="text-body-sm font-medium text-neutral-700 block mb-1">
+                Beschreib kurz, was passiert ist
+              </label>
+              <textarea
+                id="support-message"
+                rows={4}
+                maxLength={4000}
+                placeholder="z. B. Der Avatar bleibt grau und lädt nicht."
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-body text-neutral-900 placeholder:text-neutral-400 outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"
+              />
+              <p className="text-xs text-neutral-500 mt-1">Bitte keine Angaben zu Beschwerden – die gehören an deine Praxis.</p>
+            </div>
+            <label className="flex gap-2.5 items-start text-body-sm text-neutral-800">
+              <input type="checkbox" checked={includeTechInfo} onChange={(e) => setIncludeTechInfo(e.target.checked)} className="mt-0.5 h-[18px] w-[18px] accent-primary-600" />
+              <span>Gerät und Browser mitsenden <span className="text-neutral-500">– keine persönlichen Daten.</span></span>
+            </label>
+            {error && <p role="alert" className="text-body-sm text-danger">{error}</p>}
+          </div>
+        </Modal>
+      )}
+    </section>
   );
 }
 
