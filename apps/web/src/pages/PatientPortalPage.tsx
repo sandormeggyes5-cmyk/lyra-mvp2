@@ -6,6 +6,7 @@ import { Modal } from '../components/ui/Modal.tsx';
 import { ExerciseAvatar3D, type BodyType } from '../components/ExerciseAvatar3D.tsx';
 import { MuscleMap } from '../components/MuscleMap.tsx';
 import { KaiMark } from '../components/ui/BrandMarks.tsx';
+import { PainScale } from '../components/PainScale.tsx';
 import { collectTechInfo } from '../lib/support.ts';
 
 // Prototyp (siehe Plan "3D-Avatar-Varianten — Prototyp Kniebeuge"): eine
@@ -60,10 +61,14 @@ interface PortalProgram {
   name: string;
   notes?: string | null;
   items: PortalItem[];
+  /** Übungen dieses Programms, die heute (Berliner Zeit) schon erledigt sind. */
+  doneTodayExerciseIds?: string[];
 }
 interface PortalData {
   patient: { id: string; name: string; practice: { name: string } };
   programs: PortalProgram[];
+  /** Tage in Folge mit mindestens einer erledigten Übung. */
+  streakDays?: number;
 }
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -98,6 +103,17 @@ export function PatientPortalPage() {
 
 // --- Portal-Inhalt ---
 function Portal({ data, token }: { data: PortalData; token: string }) {
+  // Serie lokal nachziehen: Die erste erledigte Übung des Tages verlängert sie um 1.
+  const [streak, setStreak] = useState(data.streakDays ?? 0);
+  const [loggedToday, setLoggedToday] = useState(
+    data.programs.some((p) => (p.doneTodayExerciseIds?.length ?? 0) > 0),
+  );
+  function handleLogged() {
+    if (loggedToday) return;
+    setLoggedToday(true);
+    setStreak((s) => s + 1);
+  }
+
   return (
     <div className="min-h-screen bg-neutral-25">
       {/* Header */}
@@ -114,7 +130,7 @@ function Portal({ data, token }: { data: PortalData; token: string }) {
           </div>
         ) : (
           data.programs.map((program) => (
-            <ProgramCard key={program.id} program={program} token={token} />
+            <ProgramCard key={program.id} program={program} token={token} streak={streak} onLogged={handleLogged} />
           ))
         )}
 
@@ -129,19 +145,43 @@ function Portal({ data, token }: { data: PortalData; token: string }) {
 }
 
 // --- Programm-Karte ---
-function ProgramCard({ program, token }: { program: PortalProgram; token: string }) {
+// Fortschritt (heute erledigt), Serie und pro Übung ein Häkchen. Jedes Abhaken
+// öffnet die Schmerzampel, damit jede erledigte Übung eine Schmerzangabe
+// tragen kann; „Einheit erledigt“ hakt alle offenen Übungen auf einmal ab.
+function ProgramCard({ program, token, streak, onLogged }: {
+  program: PortalProgram;
+  token: string;
+  streak: number;
+  onLogged: () => void;
+}) {
   const [open, setOpen] = useState(false);
-  const [showLog, setShowLog] = useState(false);
+  const [doneIds, setDoneIds] = useState<Set<string>>(() => new Set(program.doneTodayExerciseIds ?? []));
+  // null = kein Dialog; sonst die Übungen, die mit diesem Dialog abgehakt werden
+  const [logTargets, setLogTargets] = useState<PortalItem[] | null>(null);
   const [logLoading, setLogLoading] = useState(false);
-  const [logDone, setLogDone] = useState(false);
+  const [logError, setLogError] = useState('');
   const [painLevel, setPainLevel] = useState<number | null>(null);
   const [note, setNote] = useState('');
 
+  const total = program.items.length;
+  const doneCount = program.items.filter((i) => doneIds.has(i.exercise.id)).length;
+  const allDone = total > 0 && doneCount === total;
+  const openItems = program.items.filter((i) => !doneIds.has(i.exercise.id));
+
+  function startLog(items: PortalItem[]) {
+    setPainLevel(null);
+    setNote('');
+    setLogError('');
+    setLogTargets(items);
+  }
+
   async function handleLog() {
+    if (!logTargets) return;
     setLogLoading(true);
+    setLogError('');
     try {
-      await Promise.all(
-        program.items.map((item) =>
+      const results = await Promise.all(
+        logTargets.map((item) =>
           fetch(`/api/v1/p/${token}/log`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -154,34 +194,73 @@ function ProgramCard({ program, token }: { program: PortalProgram; token: string
           })
         )
       );
-      setLogDone(true);
-      setShowLog(false);
+      if (results.some((r) => !r.ok)) throw new Error();
+      setDoneIds((prev) => {
+        const next = new Set(prev);
+        logTargets.forEach((i) => next.add(i.exercise.id));
+        return next;
+      });
+      onLogged();
+      setLogTargets(null);
     } catch {
-      // noop
+      setLogError('Speichern hat nicht geklappt. Bitte versuch es noch einmal.');
     } finally {
       setLogLoading(false);
     }
   }
 
+  const modalTitle = logTargets?.length === 1
+    ? `${logTargets[0].exercise.nameDe} erledigt`
+    : 'Einheit protokollieren';
+
   return (
     <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-      {/* Programm-Header */}
+      {/* Programm-Header mit Fortschritt */}
       <button
-        className="w-full flex items-center justify-between px-5 py-4 text-left"
+        className="w-full flex flex-col gap-3 px-5 py-4 text-left"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
       >
-        <div>
-          <p className="font-display font-semibold text-neutral-900">{program.name}</p>
-          <p className="text-body-sm text-neutral-400">{program.items.length} Übung{program.items.length !== 1 ? 'en' : ''}</p>
+        <div className="w-full flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-display font-semibold text-neutral-900">{program.name}</p>
+            <p className="text-body-sm text-neutral-400">{total} Übung{total !== 1 ? 'en' : ''}</p>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {streak >= 2 && (
+              <span className="rounded-full bg-accent-500 text-neutral-900 text-xs font-semibold px-2.5 py-1 whitespace-nowrap">
+                {streak} Tage am Stück
+              </span>
+            )}
+            <svg
+              aria-hidden="true"
+              className={`h-5 w-5 text-neutral-400 transition-transform duration-base ${open ? 'rotate-180' : ''}`}
+              fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
         </div>
-        <svg
-          aria-hidden="true"
-          className={`h-5 w-5 text-neutral-400 transition-transform duration-base ${open ? 'rotate-180' : ''}`}
-          fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
+        {total > 0 && (
+          <div className="w-full flex flex-col gap-1.5">
+            <div
+              role="progressbar"
+              aria-label="Heute erledigt"
+              aria-valuemin={0}
+              aria-valuemax={total}
+              aria-valuenow={doneCount}
+              className="h-2 w-full rounded-full bg-primary-100 overflow-hidden"
+            >
+              <div
+                className="h-full rounded-full bg-primary-600 transition-[width] duration-slow"
+                style={{ width: `${(doneCount / total) * 100}%` }}
+              />
+            </div>
+            <p className="text-xs text-neutral-500">
+              {allDone ? 'Heute alles erledigt – stark!' : `${doneCount} von ${total} Übungen heute erledigt`}
+            </p>
+          </div>
+        )}
       </button>
 
       {/* Übungsliste */}
@@ -193,14 +272,35 @@ function ProgramCard({ program, token }: { program: PortalProgram; token: string
             </p>
           )}
           <ul className="divide-y divide-neutral-100">
-            {program.items.map((item) => (
+            {program.items.map((item) => {
+              const done = doneIds.has(item.exercise.id);
+              return (
               <li key={item.id} className="px-5 py-3">
-                <p className="font-medium text-body-sm text-neutral-800">{item.exercise.nameDe}</p>
-                <p className="text-xs text-neutral-400 mt-0.5">
-                  {item.sets} Sätze × {item.reps} Wdh.
-                  {item.holdSeconds ? ` · ${item.holdSeconds}s halten` : ''}
-                  {' · '}{item.frequencyPerWeek}× pro Woche
-                </p>
+                <div className="flex items-start gap-3">
+                  <button
+                    type="button"
+                    onClick={() => { if (!done) startLog([item]); }}
+                    disabled={done}
+                    aria-label={done ? `${item.exercise.nameDe}: heute erledigt` : `${item.exercise.nameDe} als erledigt markieren`}
+                    className={`mt-0.5 flex-shrink-0 w-7 h-7 rounded-full border-2 flex items-center justify-center transition-colors duration-fast ${
+                      done ? 'bg-primary-600 border-primary-600' : 'border-neutral-300 hover:border-primary-600'
+                    }`}
+                  >
+                    {done && (
+                      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                      </svg>
+                    )}
+                  </button>
+                  <div className="min-w-0">
+                    <p className={`font-medium text-body-sm ${done ? 'text-neutral-500' : 'text-neutral-800'}`}>{item.exercise.nameDe}</p>
+                    <p className="text-xs text-neutral-400 mt-0.5">
+                      {item.sets} Sätze × {item.reps} Wdh.
+                      {item.holdSeconds ? ` · ${item.holdSeconds}s halten` : ''}
+                      {' · '}{item.frequencyPerWeek}× pro Woche
+                    </p>
+                  </div>
+                </div>
                 {item.exercise.descriptionDe && (
                   <p className="text-xs text-neutral-500 mt-1 leading-relaxed">
                     {item.exercise.descriptionDe}
@@ -229,55 +329,44 @@ function ProgramCard({ program, token }: { program: PortalProgram; token: string
                   </div>
                 )}
               </li>
-            ))}
+              );
+            })}
           </ul>
           <div className="px-5 py-4 border-t border-neutral-100">
-            {logDone ? (
+            {allDone ? (
               <p className="text-body-sm text-success font-medium text-center">Einheit protokolliert!</p>
             ) : (
-              <Button onClick={() => setShowLog(true)} className="w-full justify-center">
-                Einheit erledigt
+              <Button onClick={() => startLog(openItems)} className="w-full justify-center">
+                {doneCount > 0 ? `Restliche ${openItems.length} erledigt` : 'Einheit erledigt'}
               </Button>
             )}
           </div>
         </div>
       )}
 
-      {/* Log-Modal */}
-      {showLog && (
+      {/* Log-Dialog mit Schmerzampel */}
+      {logTargets && (
         <Modal
-          title="Einheit protokollieren"
-          onClose={() => setShowLog(false)}
+          title={modalTitle}
+          onClose={() => setLogTargets(null)}
           footer={
             <>
-              <Button variant="secondary" onClick={() => setShowLog(false)}>Abbrechen</Button>
+              <Button variant="secondary" onClick={() => setLogTargets(null)}>Abbrechen</Button>
               <Button onClick={handleLog} loading={logLoading}>Speichern</Button>
             </>
           }
         >
           <div className="flex flex-col gap-5">
             <div>
-              <label htmlFor="pain-level" className="text-body-sm font-medium text-neutral-700 block mb-2">
-                Schmerzniveau (optional)
-              </label>
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-neutral-400 w-4">0</span>
-                <input
-                  id="pain-level"
-                  type="range" min={0} max={10} step={1}
-                  value={painLevel ?? 0}
-                  onChange={(e) => setPainLevel(Number(e.target.value))}
-                  className="flex-1 accent-primary-600"
-                />
-                <span className="text-xs text-neutral-400 w-4 text-right">10</span>
-                <span className="text-body-sm font-semibold text-neutral-700 w-6 text-right">
-                  {painLevel ?? '–'}
-                </span>
-              </div>
-              <div className="flex justify-between text-xs text-neutral-400 mt-1 px-4">
-                <span>Kein Schmerz</span>
-                <span>Sehr stark</span>
-              </div>
+              <p className="text-body-sm font-medium text-neutral-700 mb-2">
+                Wie stark sind die Schmerzen gerade? <span className="text-neutral-400 font-normal">(optional)</span>
+              </p>
+              <PainScale value={painLevel} onChange={setPainLevel} />
+              {painLevel !== null && painLevel >= 7 && (
+                <p role="status" className="text-xs text-danger mt-2 leading-relaxed">
+                  Das ist viel. Brich die Übung ab und sprich mit deiner Praxis, bevor du weitermachst.
+                </p>
+              )}
             </div>
             <div>
               <label htmlFor="session-note" className="text-body-sm font-medium text-neutral-700 block mb-1">
@@ -292,6 +381,7 @@ function ProgramCard({ program, token }: { program: PortalProgram; token: string
                 className="w-full rounded-md border border-neutral-300 px-3 py-2 text-body-sm text-neutral-900 placeholder:text-neutral-400 outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"
               />
             </div>
+            {logError && <p role="alert" className="text-body-sm text-danger">{logError}</p>}
           </div>
         </Modal>
       )}

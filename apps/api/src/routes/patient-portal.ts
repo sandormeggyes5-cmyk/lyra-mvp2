@@ -4,6 +4,7 @@ import { prisma } from '../lib/prisma.js';
 import { parseSupportBody } from '../lib/support.js';
 import { notifySupport } from '../lib/supportNotify.js';
 import { KAI_DAILY_LIMIT, buildKaiPrompt, type KaiAdaptationContext } from '../lib/kai.js';
+import { doneTodayByProgram, streakDays } from '../lib/portalProgress.js';
 
 const router = Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
@@ -55,17 +56,27 @@ router.get('/:token', async (req, res) => {
   const patient = await resolvePatient(req.params.token, res);
   if (!patient) return;
 
+  // Fortschritt: Logs der letzten 120 Tage reichen für Serie und „heute erledigt“.
+  const since = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000);
+  const logs = await prisma.sessionLog.findMany({
+    where: { program: { patientId: patient.id }, completedAt: { gte: since } },
+    select: { programId: true, exerciseId: true, completedAt: true },
+  });
+  const doneToday = doneTodayByProgram(logs);
+
   res.json({
     patient: {
       id: patient.id,
       name: patient.name,
       practice: { name: patient.practice.name },
     },
+    streakDays: streakDays(logs),
     programs: patient.programs.map(p => ({
       id: p.id,
       name: p.name,
       notes: p.notes,
       createdAt: p.createdAt,
+      doneTodayExerciseIds: [...(doneToday.get(p.id) ?? [])],
       items: p.items.map(i => ({
         id: i.id,
         order: i.order,

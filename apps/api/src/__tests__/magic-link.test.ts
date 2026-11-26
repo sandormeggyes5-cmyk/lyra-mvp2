@@ -4,7 +4,7 @@ import request from 'supertest';
 vi.mock('../lib/prisma.js', () => ({
   prisma: {
     patient: { findUnique: vi.fn() },
-    sessionLog: { create: vi.fn() },
+    sessionLog: { create: vi.fn(), findMany: vi.fn().mockResolvedValue([]) },
   },
 }));
 
@@ -112,6 +112,20 @@ describe('GET /api/v1/p/:token — Token-Validierung', () => {
     expect(res.body.patient.practice.name).toBe('Praxis Bergmann');
     expect(res.body.programs).toHaveLength(1);
     expect(res.body.programs[0].items[0].exercise.nameDe).toBe('Brücke');
+  });
+
+  it('liefert Serie und heute erledigte Übungen mit', async () => {
+    vi.mocked(prisma.patient.findUnique).mockResolvedValue(activePatient as any);
+    const programId = (activePatient as any).programs[0].id;
+    vi.mocked(prisma.sessionLog.findMany).mockResolvedValueOnce([
+      { programId, exerciseId: 'ex-heute', completedAt: new Date() },
+    ] as any);
+
+    const res = await request(app).get('/api/v1/p/active-token');
+
+    expect(res.status).toBe(200);
+    expect(res.body.streakDays).toBe(1);
+    expect(res.body.programs[0].doneTodayExerciseIds).toEqual(['ex-heute']);
   });
 
   it('gibt keinen magicLinkToken in der Antwort zurück (kein Token-Leak)', async () => {
