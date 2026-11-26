@@ -7,3 +7,4 @@ dist/
 .playwright-cli/
 # Praxis-Exporte (enthalten Gesundheitsdaten, nie committen)
 export-praxis-*.json
+deploy/.env

@@ -1,0 +1,17 @@
+# Nichts Geheimes oder Lokales ins Docker-Image
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+!deploy/.env.production.example
+.git
+.playwright
+.playwright-cli
+.claude
+.agents
+backend
+frontend
+docs
+export-praxis-*.json
+**/.DS_Store
