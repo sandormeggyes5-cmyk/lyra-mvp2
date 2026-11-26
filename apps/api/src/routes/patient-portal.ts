@@ -215,7 +215,7 @@ router.post('/:token/chat', async (req, res) => {
     const aiResponse = await anthropic.messages.create({
       model: 'claude-haiku-4-5',
       max_tokens: 512,
-      system: buildKaiPrompt(patient.practice.name, patient.name, exerciseNames, adaptationsContext),
+      system: buildKaiPrompt(patient.practice.name, exerciseNames, adaptationsContext),
       messages,
     });
 

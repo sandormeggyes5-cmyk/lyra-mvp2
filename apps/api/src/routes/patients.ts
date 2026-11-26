@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import { randomBytes } from 'crypto';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth, type AuthRequest } from '../middleware/requireAuth.js';
+import { deletePatientData } from '../lib/deletion.js';
 import { CONSENT_TEXT_VERSIONS, isKnownConsentTextVersion, hasValidConsent } from '../lib/consent.js';
 import type { ConsentEventType } from '@prisma/client';
 
@@ -128,6 +129,21 @@ router.post('/', async (req: Request, res: Response) => {
 });
 
 // POST /api/v1/patients/:id/magic-link — Token erneuern
+// DELETE /api/v1/patients/:id — Patient:in vollständig löschen (Recht auf
+// Löschung, Art. 17 DSGVO). Nicht umkehrbar; die App fragt vorher nach.
+router.delete('/:id', async (req: Request, res: Response) => {
+  const { practiceId } = (req as AuthRequest).authUser;
+
+  const patient = await prisma.patient.findFirst({ where: { id: req.params.id, practiceId }, select: { id: true } });
+  if (!patient) {
+    res.status(404).json({ error: 'Patient nicht gefunden' });
+    return;
+  }
+
+  await prisma.$transaction(tx => deletePatientData(tx, patient.id));
+  res.status(204).end();
+});
+
 router.post('/:id/magic-link', async (req: Request, res: Response) => {
   const { practiceId } = (req as AuthRequest).authUser;
 

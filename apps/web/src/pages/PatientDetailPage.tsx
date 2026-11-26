@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../api/client.ts';
 import type { ConsentEvent, ConsentEventType, PatientDetail, ProgramStatus } from '../types.ts';
 import { AppLayout } from '../components/layout/AppLayout.tsx';
@@ -222,7 +222,74 @@ export function PatientDetailPage() {
           </div>
         )}
       </div>
+
+      <DeletePatientSection patientId={patient.id} patientName={patient.name} />
     </AppLayout>
+  );
+}
+
+// --- Patient:in löschen (Recht auf Löschung, Art. 17 DSGVO) ---
+// Bewusst mit Namens-Eingabe als Bestätigung, weil das Löschen endgültig ist.
+function DeletePatientSection({ patientId, patientName }: { patientId: string; patientName: string }) {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [confirmText, setConfirmText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const confirmed = confirmText.trim() === patientName.trim();
+
+  async function handleDelete() {
+    if (!confirmed) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api.delete(`/api/v1/patients/${patientId}`);
+      navigate('/', { replace: true });
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Löschen fehlgeschlagen. Bitte versuch es noch einmal.');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="delete-title" className="mt-6 bg-white rounded-xl shadow-sm p-6 border border-danger-tint">
+      <h2 id="delete-title" className="font-display font-semibold text-neutral-900 mb-1">Patient:in löschen</h2>
+      <p className="text-body-sm text-neutral-500 mb-4">
+        Löscht alle Daten endgültig: Programme, erledigte Übungen, Schmerzangaben, Chat mit Kai und Einwilligungen.
+        Der persönliche Link funktioniert danach nicht mehr.
+      </p>
+      <Button variant="secondary" onClick={() => { setConfirmText(''); setError(''); setOpen(true); }} className="text-danger">
+        Patient:in löschen …
+      </Button>
+
+      {open && (
+        <Modal
+          title="Endgültig löschen?"
+          onClose={() => setOpen(false)}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setOpen(false)}>Abbrechen</Button>
+              <Button variant="danger" onClick={handleDelete} loading={busy} disabled={!confirmed}>Endgültig löschen</Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <p className="text-body-sm text-neutral-700">
+              Das kann nicht rückgängig gemacht werden. Gib zur Bestätigung den Namen ein: <strong>{patientName}</strong>
+            </p>
+            <input
+              type="text"
+              aria-label="Name zur Bestätigung"
+              value={confirmText}
+              onChange={(e) => setConfirmText(e.target.value)}
+              autoComplete="off"
+              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-body text-neutral-900 outline-none focus:ring-2 focus:ring-danger focus:border-transparent"
+            />
+            {error && <p role="alert" className="text-body-sm text-danger">{error}</p>}
+          </div>
+        </Modal>
+      )}
+    </section>
   );
 }
 

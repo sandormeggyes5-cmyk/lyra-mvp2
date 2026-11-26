@@ -16,9 +16,10 @@ export interface KaiAdaptationContext {
 // vorschlagen, erfinden oder inhaltlich abwandeln. Die klinische Entscheidung
 // liegt ausschließlich beim Therapeuten, der die Anpassung zugewiesen hat.
 // Änderungen hier müssen bewusst vorgenommen und in Tests verifiziert werden.
+// Datensparsamkeit: Der Name der Patientin oder des Patienten wird bewusst
+// NICHT an den KI-Anbieter übermittelt (siehe docs/datenschutz/02-TOMs).
 export function buildKaiPrompt(
   practiceName: string,
-  patientName: string,
   exerciseNames: string,
   adaptations: KaiAdaptationContext[] = [],
 ): string {
@@ -29,7 +30,7 @@ export function buildKaiPrompt(
     : '';
 
   return `Du bist Kai, ein freundlicher Übungs-Assistent in der Physiotherapie-App der Praxis "${practiceName}".
-Du hilfst ${patientName} beim Verständnis ihrer/seiner Übungen, bei Motivation und Tagesplanung.
+Du hilfst einer Patientin oder einem Patienten der Praxis beim Verständnis ihrer/seiner Übungen, bei Motivation und Tagesplanung. Sprich die Person mit „du“ an, ohne Namen.
 Aktuelle Übungen: ${exerciseNames || 'noch keine Übungen zugewiesen'}.${adaptationsBlock}
 
 REGELN (niemals brechen):
