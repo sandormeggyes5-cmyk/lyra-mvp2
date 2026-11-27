@@ -299,7 +299,7 @@ export function WorkoutPlayer({ programName, items, onLog, onClose }: Props) {
 
       <div className="relative flex-1 min-h-0 mx-3 rounded-2xl overflow-hidden bg-neutral-25">
         {source ? (
-          <WorkoutAvatar key={source.path} source={source} clipTimeRef={clipTime} mirrored={mirrored} height="100%" />
+          <WorkoutAvatar key={source.path} source={source} clipTimeRef={clipTime} mirrored={mirrored} height="100%" bottomInset={step.kind === 'rep' ? 90 : 0} />
         ) : (
           <div className="h-full flex items-center justify-center text-neutral-500 text-body-sm px-6 text-center">{ex.name}</div>
         )}

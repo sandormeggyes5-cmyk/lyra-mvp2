@@ -36,7 +36,7 @@ export function PainScale({ value, onChange, id }: Props) {
         id={id}
         role="radiogroup"
         aria-label="Schmerzstärke von 0 bis 10"
-        className="grid grid-cols-11 gap-1"
+        className="grid grid-cols-6 min-[360px]:grid-cols-11 gap-1.5 min-[360px]:gap-1"
         onKeyDown={onKeyDown}
       >
         {levels.map((level) => {
@@ -51,7 +51,7 @@ export function PainScale({ value, onChange, id }: Props) {
               aria-label={`${level} – ${ZONE_TEXT[zone]}`}
               tabIndex={selected || (value === null && level === 0) ? 0 : -1}
               onClick={() => onChange(level)}
-              className={`h-10 rounded-md text-body-sm font-semibold transition-transform duration-fast ${ZONE_CLASSES[zone]} ${
+              className={`h-11 rounded-md text-body-sm font-semibold transition-transform duration-fast ${ZONE_CLASSES[zone]} ${
                 selected ? 'ring-2 ring-offset-2 ring-neutral-900 scale-105' : value === null ? '' : 'opacity-60'
               }`}
             >

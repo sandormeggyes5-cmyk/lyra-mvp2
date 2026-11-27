@@ -1,4 +1,4 @@
-import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useFBX, OrbitControls, ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
@@ -1132,10 +1132,11 @@ export function avatarSourceForKey(key: string): AvatarSource | null {
   };
 }
 
-function ControlledAvatarModel({ path, clipTimeRef, mirrored }: {
+function ControlledAvatarModel({ path, clipTimeRef, mirrored, onBounds }: {
   path: string;
   clipTimeRef: { current: number };
   mirrored: boolean;
+  onBounds?: (box: THREE.Box3) => void;
 }) {
   const fbx = useFBX(path);
   const mixer = useRef<THREE.AnimationMixer | null>(null);
@@ -1154,13 +1155,24 @@ function ControlledAvatarModel({ path, clipTimeRef, mirrored }: {
       const clip = fbx.animations.find((a) => a.tracks.length > 0) ?? fbx.animations[0];
       action.current = mixer.current.clipAction(clip);
       action.current.play();
+      // Raum, den die Figur über die ganze Bewegung einnimmt – für die Kamera
+      if (onBounds) {
+        const box = new THREE.Box3();
+        for (let i = 0; i <= 8; i++) {
+          action.current.time = (i / 8) * clip.duration * 0.999;
+          mixer.current.update(0);
+          fbx.updateMatrixWorld(true);
+          box.union(new THREE.Box3().setFromObject(fbx));
+        }
+        onBounds(box);
+      }
     }
     return () => {
       mixer.current?.stopAllAction();
       mixer.current = null;
       action.current = null;
     };
-  }, [fbx]);
+  }, [fbx, onBounds]);
 
   useFrame(() => {
     if (!mixer.current || !action.current) return;
@@ -1177,29 +1189,48 @@ function ControlledAvatarModel({ path, clipTimeRef, mirrored }: {
   );
 }
 
-// Im Hochformat (Handy) ist das horizontale Sichtfeld schmaler als in der
-// Vorschau, für die die Kamerapositionen eingestellt sind – dann weiter
-// herauszoomen, damit liegende Übungen nicht abgeschnitten werden.
-const REFERENCE_ASPECT = 1.1;
-function CameraFit({ source }: { source: AvatarSource }) {
-  const { camera, size } = useThree();
+// Kamera so stellen, dass die Figur über die ganze Bewegung ins Bild passt –
+// unabhängig vom Format (Handy hochkant, Tablet, Desktop). Blickrichtung wie in
+// der Vorschau eingestellt; `bottomInset` hält unten Platz für den Zähler frei.
+function CameraFit({ source, bounds, bottomInset }: { source: AvatarSource; bounds: THREE.Box3 | null; bottomInset: number }) {
+  const { camera, size, controls } = useThree();
   useEffect(() => {
+    const cam = camera as THREE.PerspectiveCamera;
+    const direction = new THREE.Vector3(...source.cameraPos).sub(new THREE.Vector3(...source.cameraTarget)).normalize();
+    const center = bounds ? bounds.getCenter(new THREE.Vector3()) : new THREE.Vector3(...source.cameraTarget);
+    const radius = bounds ? bounds.getBoundingSphere(new THREE.Sphere()).radius : 120;
     const aspect = size.width / Math.max(1, size.height);
-    const factor = Math.min(2.2, Math.max(1, REFERENCE_ASPECT / aspect));
-    const target = new THREE.Vector3(...source.cameraTarget);
-    const offset = new THREE.Vector3(...source.cameraPos).sub(target).multiplyScalar(factor);
-    camera.position.copy(target).add(offset);
-    camera.lookAt(target);
-  }, [camera, size.width, size.height, source]);
+    const vFov = THREE.MathUtils.degToRad(cam.fov);
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
+    const fitFov = Math.min(vFov, hFov);
+    // Begrenzt die Höhe, ist die Hüllkugel großzügig (Faktor < 1). Begrenzt die
+    // Breite (Handy hochkant, liegende Übung), braucht die Figur die volle Kugel.
+    const widthLimited = hFov < vFov;
+    const distance = (radius * (widthLimited ? 1.0 : 0.82)) / Math.sin(fitFov / 2);
+    // Figur ein Stück nach oben schieben, damit der Zähler unten nichts verdeckt
+    const shift = (bottomInset / Math.max(1, size.height)) * 2 * distance * Math.tan(vFov / 2) * 0.5;
+    const target = center.clone().add(new THREE.Vector3(0, -shift, 0));
+    cam.position.copy(target).add(direction.multiplyScalar(distance));
+    cam.near = Math.max(1, distance / 50);
+    cam.far = distance * 20;
+    cam.updateProjectionMatrix();
+    cam.lookAt(target);
+    const orbit = controls as unknown as { target?: THREE.Vector3; update?: () => void } | null;
+    if (orbit?.target) { orbit.target.copy(target); orbit.update?.(); }
+  }, [camera, controls, size.width, size.height, source, bounds, bottomInset]);
   return null;
 }
 
-export function WorkoutAvatar({ source, clipTimeRef, mirrored = false, height = 360 }: {
+export function WorkoutAvatar({ source, clipTimeRef, mirrored = false, height = 360, bottomInset = 0 }: {
   source: AvatarSource;
   clipTimeRef: { current: number };
   mirrored?: boolean;
   height?: number | string;
+  /** Pixel unten, die von Anzeigen überdeckt werden */
+  bottomInset?: number;
 }) {
+  const [bounds, setBounds] = useState<THREE.Box3 | null>(null);
+  const handleBounds = useCallback((box: THREE.Box3) => setBounds(box), []);
   return (
     <div style={{ height }}>
       <CanvasErrorBoundary>
@@ -1209,16 +1240,16 @@ export function WorkoutAvatar({ source, clipTimeRef, mirrored = false, height = 
           gl={{ antialias: true, preserveDrawingBuffer: false }}
         >
           <Environment />
-          <CameraFit source={source} />
+          <CameraFit source={source} bounds={bounds} bottomInset={bottomInset} />
           <Suspense fallback={<LoadingMesh />}>
-            <ControlledAvatarModel path={source.path} clipTimeRef={clipTimeRef} mirrored={mirrored} />
+            <ControlledAvatarModel path={source.path} clipTimeRef={clipTimeRef} mirrored={mirrored} onBounds={handleBounds} />
           </Suspense>
           <OrbitControls
+            makeDefault
             enablePan={false}
             enableZoom={false}
             minPolarAngle={Math.PI / 10}
             maxPolarAngle={Math.PI / 2.1}
-            target={new THREE.Vector3(...source.cameraTarget)}
           />
         </Canvas>
       </CanvasErrorBoundary>
