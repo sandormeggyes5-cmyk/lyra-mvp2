@@ -84,6 +84,8 @@ router.get('/:token', async (req, res) => {
         reps: i.reps,
         holdSeconds: i.holdSeconds,
         frequencyPerWeek: i.frequencyPerWeek,
+        restSeconds: i.restSeconds,
+        perSide: i.perSide,
         therapistNote: i.therapistNote,
         // Vom Therapeuten zugewiesene Anpassungen — siehe kai.ts für die
         // Regel, dass Kai diese nur wortgetreu wiedergeben darf.

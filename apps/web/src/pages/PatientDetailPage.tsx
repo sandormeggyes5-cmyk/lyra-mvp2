@@ -193,6 +193,8 @@ export function PatientDetailPage() {
                           {item.holdSeconds ? ` · ${item.holdSeconds}s` : ''}
                           {' · '}
                           {item.frequencyPerWeek}×/Woche
+                          {item.perSide ? ' · pro Seite' : ''}
+                          {item.restSeconds != null ? ` · ${item.restSeconds}s Pause` : ''}
                         </span>
                       </div>
                       {(item.adaptations.length > 0 || item.therapistNote) && (

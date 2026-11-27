@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import type { Exercise } from '../../types.ts';
 import { AdaptationPicker } from './AdaptationPicker.tsx';
 import { Button } from '../ui/Button.tsx';
+import { REST_SECONDS_DEFAULT, REST_SECONDS_MAX, REST_SECONDS_MIN } from '../../lib/workoutDefaults.ts';
 
 export interface BuilderItem {
   exerciseId: string;
@@ -10,6 +11,10 @@ export interface BuilderItem {
   reps: number;
   holdSeconds: number | null;
   frequencyPerWeek: number;
+  /** Pause zwischen Sätzen im Workout-Modus (Sekunden) */
+  restSeconds: number;
+  /** Wiederholungen gelten pro Seite */
+  perSide: boolean;
   adaptationIds: string[];
   therapistNote: string;
 }
@@ -85,6 +90,26 @@ export function ProgramItemEditor({ item, onChange, onRemove }: Props) {
         />
       </div>
 
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+        <NumberField
+          label="Pause zw. Sätzen (Sek.)"
+          value={item.restSeconds}
+          min={REST_SECONDS_MIN}
+          max={REST_SECONDS_MAX}
+          fallback={REST_SECONDS_DEFAULT}
+          onCommit={(v) => update('restSeconds', v ?? REST_SECONDS_DEFAULT)}
+        />
+        <label className="sm:col-span-3 flex items-center gap-2 text-body-sm text-neutral-700 min-h-[36px]">
+          <input
+            type="checkbox"
+            checked={item.perSide}
+            onChange={(e) => update('perSide', e.target.checked)}
+            className="h-[18px] w-[18px] accent-primary-600"
+          />
+          Wiederholungen pro Seite (erst links, dann rechts)
+        </label>
+      </div>
+
       <div>
         <label htmlFor={noteId} className="text-sm font-medium text-neutral-700 block mb-1">Eigene Anmerkung (optional)</label>
         <textarea
@@ -147,6 +172,7 @@ function NumberField({
   min,
   max,
   optional,
+  fallback,
   onCommit,
 }: {
   label: string;
@@ -154,6 +180,8 @@ function NumberField({
   min: number;
   max: number;
   optional?: boolean;
+  /** Wert bei leerem Feld (statt min) */
+  fallback?: number;
   onCommit: (value: number | null) => void;
 }) {
   const [text, setText] = useState(value == null ? '' : String(value));
@@ -169,8 +197,9 @@ function NumberField({
         onCommit(null);
         return;
       }
-      setText(String(min));
-      onCommit(min);
+      const v = fallback ?? min;
+      setText(String(v));
+      onCommit(v);
       return;
     }
     const num = clamp(Number(text), min, max);

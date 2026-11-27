@@ -7,6 +7,7 @@ import { ExerciseAvatar3D, type BodyType } from '../components/ExerciseAvatar3D.
 import { MuscleMap } from '../components/MuscleMap.tsx';
 import { KaiMark } from '../components/ui/BrandMarks.tsx';
 import { PainScale } from '../components/PainScale.tsx';
+import { WorkoutPlayer, type WorkoutItem } from '../components/workout/WorkoutPlayer.tsx';
 import { collectTechInfo } from '../lib/support.ts';
 
 // Prototyp (siehe Plan "3D-Avatar-Varianten — Prototyp Kniebeuge"): eine
@@ -52,6 +53,8 @@ interface PortalItem {
   reps: number;
   holdSeconds?: number | null;
   frequencyPerWeek: number;
+  restSeconds?: number;
+  perSide?: boolean;
   therapistNote?: string | null;
   adaptations: PortalAdaptation[];
   exercise: PortalExercise;
@@ -162,6 +165,30 @@ function ProgramCard({ program, token, streak, onLogged }: {
   const [logError, setLogError] = useState('');
   const [painLevel, setPainLevel] = useState<number | null>(null);
   const [note, setNote] = useState('');
+  const [workoutOpen, setWorkoutOpen] = useState(false);
+
+  const workoutItems: WorkoutItem[] = program.items.map((i) => ({
+    exerciseId: i.exercise.id,
+    name: i.exercise.nameDe,
+    sets: i.sets,
+    reps: i.reps,
+    holdSeconds: i.holdSeconds ?? null,
+    restSeconds: i.restSeconds ?? 30,
+    perSide: i.perSide ?? false,
+    variant: preferredAvatarVariant(i.adaptations),
+  }));
+
+  // Workout-Modus: jede abgeschlossene Übung wird sofort eingetragen
+  async function logFromWorkout(exerciseId: string, painLevel: number | null) {
+    const r = await fetch(`/api/v1/p/${token}/log`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ programId: program.id, exerciseId, painLevel: painLevel ?? undefined }),
+    });
+    if (!r.ok) throw new Error('log failed');
+    setDoneIds((prev) => new Set(prev).add(exerciseId));
+    onLogged();
+  }
 
   const total = program.items.length;
   const doneCount = program.items.filter((i) => doneIds.has(i.exercise.id)).length;
@@ -262,6 +289,28 @@ function ProgramCard({ program, token, streak, onLogged }: {
           </div>
         )}
       </button>
+
+      {total > 0 && (
+        <div className="px-5 pb-4 -mt-1">
+          <button
+            type="button"
+            onClick={() => setWorkoutOpen(true)}
+            className="w-full min-h-[48px] rounded-xl bg-primary-600 text-white font-semibold flex items-center justify-center gap-2 hover:bg-primary-700"
+          >
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+            Training starten
+          </button>
+        </div>
+      )}
+
+      {workoutOpen && (
+        <WorkoutPlayer
+          programName={program.name}
+          items={workoutItems}
+          onLog={logFromWorkout}
+          onClose={() => setWorkoutOpen(false)}
+        />
+      )}
 
       {/* Übungsliste */}
       {open && (

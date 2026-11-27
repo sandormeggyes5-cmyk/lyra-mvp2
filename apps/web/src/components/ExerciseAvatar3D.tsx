@@ -1,5 +1,5 @@
 import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useFBX, OrbitControls, ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
 
@@ -846,7 +846,7 @@ function LoadingMesh() {
 }
 
 // ── Beleuchtung + Boden ───────────────────────────────────────────────────────
-function Environment() {
+export function Environment() {
   return (
     <>
       <color attach="background" args={['#f5f8f7']} />
@@ -999,7 +999,7 @@ const EXERCISE_NAME_TO_KEY: Record<string, ExerciseKey> = {
   'Lippenbremse': 'pursed-lip-breathing',
 };
 
-function getExerciseKey(name: string): ExerciseKey | null {
+export function getExerciseKey(name: string): ExerciseKey | null {
   return EXERCISE_NAME_TO_KEY[name] ?? null;
 }
 
@@ -1089,6 +1089,139 @@ export function ExerciseAvatar3D({ exerciseName, preferredVariant }: Props) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ── Workout-Modus: von außen gesteuerter Avatar ──────────────────────────────
+// Statt Endlosschleife bestimmt der Workout-Player, an welcher Stelle des Clips
+// (Sekunden) der Avatar gerade steht – so stimmen Wiederholungen, Halten und
+// Pausen exakt mit dem Plan überein. `mirrored` spiegelt für die rechte Seite.
+
+export interface AvatarSource {
+  key: string;
+  path: string;
+  cameraPos: [number, number, number];
+  cameraTarget: [number, number, number];
+  tips: string[];
+}
+
+export function avatarSourceFor(exerciseName: string, preferredVariant?: BodyType): AvatarSource | null {
+  const key = getExerciseKey(exerciseName);
+  if (!key) return null;
+  const config = EXERCISES[key];
+  return {
+    key,
+    path: resolveAvatarPath(config, preferredVariant ?? config.defaultVariant),
+    cameraPos: config.cameraPos,
+    cameraTarget: config.cameraTarget,
+    tips: config.tips,
+  };
+}
+
+/** Für die Prüfseite: Quelle direkt über den Animations-Schlüssel */
+export function avatarSourceForKey(key: string): AvatarSource | null {
+  const config = (EXERCISES as Record<string, ExerciseConfig>)[key];
+  if (!config) return null;
+  return {
+    key,
+    path: resolveAvatarPath(config, config.defaultVariant),
+    cameraPos: config.cameraPos,
+    cameraTarget: config.cameraTarget,
+    tips: config.tips,
+  };
+}
+
+function ControlledAvatarModel({ path, clipTimeRef, mirrored }: {
+  path: string;
+  clipTimeRef: { current: number };
+  mirrored: boolean;
+}) {
+  const fbx = useFBX(path);
+  const mixer = useRef<THREE.AnimationMixer | null>(null);
+  const action = useRef<THREE.AnimationAction | null>(null);
+
+  useEffect(() => {
+    fbx.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (mesh.isMesh) {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+      }
+    });
+    if (fbx.animations.length > 0) {
+      mixer.current = new THREE.AnimationMixer(fbx);
+      const clip = fbx.animations.find((a) => a.tracks.length > 0) ?? fbx.animations[0];
+      action.current = mixer.current.clipAction(clip);
+      action.current.play();
+    }
+    return () => {
+      mixer.current?.stopAllAction();
+      mixer.current = null;
+      action.current = null;
+    };
+  }, [fbx]);
+
+  useFrame(() => {
+    if (!mixer.current || !action.current) return;
+    action.current.time = clipTimeRef.current;
+    mixer.current.update(0);
+  });
+
+  // Negative Skalierung spiegelt die Figur; three.js dreht dabei die
+  // Flächenorientierung automatisch mit (Determinante < 0).
+  return (
+    <group scale={[mirrored ? -1 : 1, 1, 1]}>
+      <primitive object={fbx} />
+    </group>
+  );
+}
+
+// Im Hochformat (Handy) ist das horizontale Sichtfeld schmaler als in der
+// Vorschau, für die die Kamerapositionen eingestellt sind – dann weiter
+// herauszoomen, damit liegende Übungen nicht abgeschnitten werden.
+const REFERENCE_ASPECT = 1.1;
+function CameraFit({ source }: { source: AvatarSource }) {
+  const { camera, size } = useThree();
+  useEffect(() => {
+    const aspect = size.width / Math.max(1, size.height);
+    const factor = Math.min(2.2, Math.max(1, REFERENCE_ASPECT / aspect));
+    const target = new THREE.Vector3(...source.cameraTarget);
+    const offset = new THREE.Vector3(...source.cameraPos).sub(target).multiplyScalar(factor);
+    camera.position.copy(target).add(offset);
+    camera.lookAt(target);
+  }, [camera, size.width, size.height, source]);
+  return null;
+}
+
+export function WorkoutAvatar({ source, clipTimeRef, mirrored = false, height = 360 }: {
+  source: AvatarSource;
+  clipTimeRef: { current: number };
+  mirrored?: boolean;
+  height?: number | string;
+}) {
+  return (
+    <div style={{ height }}>
+      <CanvasErrorBoundary>
+        <Canvas
+          shadows
+          camera={{ position: source.cameraPos, fov: 45, near: 1, far: 2000 }}
+          gl={{ antialias: true, preserveDrawingBuffer: false }}
+        >
+          <Environment />
+          <CameraFit source={source} />
+          <Suspense fallback={<LoadingMesh />}>
+            <ControlledAvatarModel path={source.path} clipTimeRef={clipTimeRef} mirrored={mirrored} />
+          </Suspense>
+          <OrbitControls
+            enablePan={false}
+            enableZoom={false}
+            minPolarAngle={Math.PI / 10}
+            maxPolarAngle={Math.PI / 2.1}
+            target={new THREE.Vector3(...source.cameraTarget)}
+          />
+        </Canvas>
+      </CanvasErrorBoundary>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { REST_SECONDS_DEFAULT, defaultPerSide } from './workoutDefaults.ts';
 import type { ProgramTemplate } from '../types.ts';
 import type { BuilderItem } from '../components/program-builder/ProgramItemEditor.tsx';
 
@@ -53,6 +54,8 @@ export function applyTemplate(
       reps: item.reps,
       holdSeconds: item.holdSeconds,
       frequencyPerWeek: item.frequencyPerWeek,
+      restSeconds: REST_SECONDS_DEFAULT,
+      perSide: defaultPerSide(item.exercise.nameDe),
       adaptationIds: [],
       // Allgemeiner Hinweis der Vorlage als editierbarer Startwert.
       therapistNote: item.noteDe ?? '',

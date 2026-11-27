@@ -23,7 +23,7 @@ const template: ProgramTemplate = {
 
 const existingItem: BuilderItem = {
   exerciseId: 'ex-b', exercise: exercise('ex-b', 'Wandsitz'), sets: 5, reps: 1, holdSeconds: 45,
-  frequencyPerWeek: 2, adaptationIds: ['adapt-1'], therapistNote: 'eigene Notiz',
+  frequencyPerWeek: 2, restSeconds: 60, perSide: false, adaptationIds: ['adapt-1'], therapistNote: 'eigene Notiz',
 };
 
 describe('applyTemplate', () => {
@@ -31,7 +31,7 @@ describe('applyTemplate', () => {
     const result = applyTemplate(template, [existingItem], 'replace', '2026-11-15');
 
     expect(result.items.map((i) => i.exerciseId)).toEqual(['ex-a', 'ex-b']);
-    expect(result.items[0]).toMatchObject({ sets: 3, reps: 12, holdSeconds: null, frequencyPerWeek: 4, adaptationIds: [], therapistNote: 'Knie über Fuß' });
+    expect(result.items[0]).toMatchObject({ sets: 3, reps: 12, holdSeconds: null, frequencyPerWeek: 4, restSeconds: 30, perSide: false, adaptationIds: [], therapistNote: 'Knie über Fuß' });
     expect(result.items[1]).toMatchObject({ sets: 3, holdSeconds: 30, adaptationIds: [], therapistNote: '' });
     expect(result.skippedNames).toEqual([]);
   });

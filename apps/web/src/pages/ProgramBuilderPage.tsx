@@ -10,6 +10,7 @@ import { ExercisePicker } from '../components/program-builder/ExercisePicker.tsx
 import { ProgramItemEditor, type BuilderItem } from '../components/program-builder/ProgramItemEditor.tsx';
 import { TemplatePicker } from '../components/program-builder/TemplatePicker.tsx';
 import { SaveTemplateDialog } from '../components/program-builder/SaveTemplateDialog.tsx';
+import { REST_SECONDS_DEFAULT, defaultPerSide } from '../lib/workoutDefaults.ts';
 import { applyTemplate, templateDisplayName, type ApplyMode } from '../lib/applyTemplate.ts';
 
 const DEFAULT_FREQUENCY_PER_WEEK = 3;
@@ -50,6 +51,8 @@ function buildItemFromExercise(exercise: Exercise): BuilderItem {
     reps: exercise.defaultReps,
     holdSeconds: exercise.defaultHoldSeconds ?? null,
     frequencyPerWeek: DEFAULT_FREQUENCY_PER_WEEK,
+    restSeconds: REST_SECONDS_DEFAULT,
+    perSide: defaultPerSide(exercise.nameDe),
     adaptationIds: [],
     therapistNote: '',
   };
@@ -132,6 +135,8 @@ export function ProgramBuilderPage({ mode }: Props) {
               reps: item.reps,
               holdSeconds: item.holdSeconds ?? null,
               frequencyPerWeek: item.frequencyPerWeek,
+              restSeconds: item.restSeconds ?? REST_SECONDS_DEFAULT,
+              perSide: item.perSide ?? false,
               adaptationIds: item.adaptations.map((a) => a.id),
               therapistNote: item.therapistNote ?? '',
             })),
@@ -219,6 +224,8 @@ export function ProgramBuilderPage({ mode }: Props) {
       reps: item.reps,
       holdSeconds: item.holdSeconds,
       frequencyPerWeek: item.frequencyPerWeek,
+      restSeconds: item.restSeconds,
+      perSide: item.perSide,
       order: idx + 1,
       adaptationIds: item.adaptationIds,
       therapistNote: item.therapistNote.trim() || undefined,

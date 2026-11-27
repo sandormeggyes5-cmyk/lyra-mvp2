@@ -1,3 +1,4 @@
+import { REST_SECONDS_DEFAULT, defaultPerSide } from '../../lib/workoutDefaults.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client.ts';
 import type { Exercise, PracticeInsights } from '../../types.ts';
@@ -49,6 +50,8 @@ export function PracticeInsightsSection({ onTemplateSaved }: Props) {
         exerciseId: exercise.id,
         exercise,
         ...bundle.doses[exercise.id],
+        restSeconds: REST_SECONDS_DEFAULT,
+        perSide: defaultPerSide(exercise.nameDe),
         adaptationIds: [],
         therapistNote: '',
       }));

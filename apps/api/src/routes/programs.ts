@@ -14,6 +14,8 @@ type ProgramItemInput = {
   reps: number;
   holdSeconds?: number | null;
   frequencyPerWeek: number;
+  restSeconds?: number;
+  perSide?: boolean;
   order?: number;
   adaptationIds?: string[];
   therapistNote?: string | null;
@@ -101,6 +103,9 @@ const SETS_REPS_FREQUENCY_MIN = 1;
 const SETS_REPS_FREQUENCY_MAX = 100;
 const HOLD_SECONDS_MIN = 1;
 const HOLD_SECONDS_MAX = 600;
+const REST_SECONDS_MIN = 0;
+const REST_SECONDS_MAX = 600;
+export const REST_SECONDS_DEFAULT = 30;
 const THERAPIST_NOTE_MAX_LENGTH = 1000;
 
 function isIntInRange(value: unknown, min: number, max: number): value is number {
@@ -122,6 +127,12 @@ function validateProgramItems(items: ProgramItemInput[]): string | null {
     }
     if (item.holdSeconds != null && !isIntInRange(item.holdSeconds, HOLD_SECONDS_MIN, HOLD_SECONDS_MAX)) {
       return `holdSeconds muss eine Ganzzahl zwischen ${HOLD_SECONDS_MIN} und ${HOLD_SECONDS_MAX} sein (oder leer)`;
+    }
+    if (item.restSeconds != null && !isIntInRange(item.restSeconds, REST_SECONDS_MIN, REST_SECONDS_MAX)) {
+      return `restSeconds muss eine Ganzzahl zwischen ${REST_SECONDS_MIN} und ${REST_SECONDS_MAX} sein`;
+    }
+    if (item.perSide != null && typeof item.perSide !== 'boolean') {
+      return 'perSide muss true oder false sein';
     }
     if (item.therapistNote != null && item.therapistNote.length > THERAPIST_NOTE_MAX_LENGTH) {
       return `therapistNote darf maximal ${THERAPIST_NOTE_MAX_LENGTH} Zeichen lang sein`;
@@ -154,6 +165,8 @@ function programExerciseCreateData(items: ProgramItemInput[]) {
     reps: item.reps,
     holdSeconds: item.holdSeconds ?? null,
     frequencyPerWeek: item.frequencyPerWeek,
+    restSeconds: item.restSeconds ?? REST_SECONDS_DEFAULT,
+    perSide: item.perSide ?? false,
     order: item.order ?? idx + 1,
     therapistNote: item.therapistNote?.trim() || null,
     adaptations: {
