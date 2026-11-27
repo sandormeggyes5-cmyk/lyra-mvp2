@@ -46,7 +46,7 @@ import { app } from '../app.js';
 // ── Unit-Tests: System-Prompt-Inhalt ─────────────────────────────────────────
 
 describe('buildKaiPrompt — regulatorische Pflichtinhalte', () => {
-  const prompt = buildKaiPrompt('Praxis Müller', 'Max Muster', 'Brücke, Wandsitz');
+  const prompt = buildKaiPrompt('Praxis Müller', 'Brücke, Wandsitz');
 
   it('enthält das Verbot medizinischer Ratschläge', () => {
     expect(prompt).toContain('Keine medizinischen Ratschläge');
@@ -62,8 +62,9 @@ describe('buildKaiPrompt — regulatorische Pflichtinhalte', () => {
     expect(prompt).toContain('Praxis Müller');
   });
 
-  it('enthält den Patientennamen', () => {
-    expect(prompt).toContain('Max Muster');
+  it('übermittelt keinen Patientennamen an den KI-Anbieter (Datensparsamkeit)', () => {
+    expect(prompt).not.toContain('Max Muster');
+    expect(prompt).toContain('ohne Namen');
   });
 
   it('enthält die aktuellen Übungen als Kontext', () => {
@@ -71,7 +72,7 @@ describe('buildKaiPrompt — regulatorische Pflichtinhalte', () => {
   });
 
   it('zeigt Fallback wenn keine Übungen vorhanden', () => {
-    const fallback = buildKaiPrompt('Praxis X', 'Patient Y', '');
+    const fallback = buildKaiPrompt('Praxis X', '');
     expect(fallback).toContain('noch keine Übungen zugewiesen');
   });
 });
@@ -124,6 +125,19 @@ describe('POST /api/v1/p/:token/chat — Rate-Limit', () => {
     vi.mocked(prisma.chatMessage.findMany).mockResolvedValue([]);
     vi.mocked(prisma.chatMessage.create).mockResolvedValue({} as any);
     mockAnthropicCreate.mockClear();
+  });
+
+  it('schickt den Patientennamen nicht an den KI-Anbieter', async () => {
+    vi.mocked(prisma.chatMessage.count).mockResolvedValue(0);
+
+    const res = await request(app)
+      .post('/api/v1/p/valid-token-abc/chat')
+      .send({ message: 'Wie führe ich die Brücke aus?' });
+
+    expect(res.status).toBe(200);
+    const sent = JSON.stringify(mockAnthropicCreate.mock.calls[0][0]);
+    expect(sent).not.toContain('Anna');
+    expect(sent).not.toContain('Muster');
   });
 
   it(`gibt 429 zurück wenn Tageslimit (${KAI_DAILY_LIMIT}) erreicht ist`, async () => {

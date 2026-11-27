@@ -142,6 +142,8 @@ export interface ProgramItem {
   reps: number;
   holdSeconds?: number | null;
   frequencyPerWeek: number;
+  restSeconds?: number;
+  perSide?: boolean;
   therapistNote?: string | null;
   adaptations: ExerciseAdaptation[];
   exercise: Exercise;

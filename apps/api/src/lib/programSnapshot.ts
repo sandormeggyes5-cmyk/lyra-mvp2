@@ -13,6 +13,8 @@ export interface ProgramSnapshotItemContent {
   reps: number;
   holdSeconds: number | null;
   frequencyPerWeek: number;
+  restSeconds: number;
+  perSide: boolean;
   order: number;
   therapistNote: string | null;
   adaptationIds: string[];
@@ -26,7 +28,7 @@ export interface ProgramSnapshotContent {
 }
 
 type ProgramWithItemsForSnapshot = Pick<ExerciseProgram, 'startDate' | 'endDate' | 'status'> & {
-  items: (Pick<ProgramExercise, 'exerciseId' | 'sets' | 'reps' | 'holdSeconds' | 'frequencyPerWeek' | 'order' | 'therapistNote'> & {
+  items: (Pick<ProgramExercise, 'exerciseId' | 'sets' | 'reps' | 'holdSeconds' | 'frequencyPerWeek' | 'restSeconds' | 'perSide' | 'order' | 'therapistNote'> & {
     adaptations: Pick<ProgramExerciseAdaptation, 'adaptationId'>[];
   })[];
 };
@@ -45,6 +47,8 @@ export function buildProgramSnapshotContent(program: ProgramWithItemsForSnapshot
       reps: item.reps,
       holdSeconds: item.holdSeconds,
       frequencyPerWeek: item.frequencyPerWeek,
+      restSeconds: item.restSeconds,
+      perSide: item.perSide,
       order: item.order,
       therapistNote: item.therapistNote,
       adaptationIds: item.adaptations.map(a => a.adaptationId),

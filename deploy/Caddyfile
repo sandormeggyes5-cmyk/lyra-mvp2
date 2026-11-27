@@ -1,0 +1,24 @@
+# DOMAIN kommt aus der .env (z. B. app.physiopilot.de). Caddy holt das
+# HTTPS-Zertifikat selbst und leitet HTTP automatisch auf HTTPS um.
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		# Patienten-Links enthalten ein Token in der URL – nie als Referrer weitergeben
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

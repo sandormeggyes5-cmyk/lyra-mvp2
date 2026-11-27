@@ -117,6 +117,9 @@ describe('POST /api/v1/programs — Validierung von sets/reps/frequencyPerWeek/h
     ['holdSeconds = 0', validItem({ holdSeconds: 0 }), /holdSeconds/],
     ['holdSeconds = 601', validItem({ holdSeconds: 601 }), /holdSeconds/],
     ['therapistNote > 1000 Zeichen', validItem({ therapistNote: 'x'.repeat(1001) }), /therapistNote/],
+    ['restSeconds = -1', validItem({ restSeconds: -1 }), /restSeconds/],
+    ['restSeconds = 601', validItem({ restSeconds: 601 }), /restSeconds/],
+    ['perSide = "ja"', validItem({ perSide: 'ja' }), /perSide/],
   ])('lehnt %s ab', async (_label, item, errorPattern) => {
     const res = await request(app)
       .post('/api/v1/programs')
@@ -145,6 +148,25 @@ describe('POST /api/v1/programs — Validierung von sets/reps/frequencyPerWeek/h
         items: [validItem({ sets: 100, reps: 100, frequencyPerWeek: 100, holdSeconds: 600 })],
       });
     expect(resHigh.status).toBe(201);
+  });
+
+  it('setzt restSeconds = 30 und perSide = false, wenn nichts übergeben wird', async () => {
+    await request(app)
+      .post('/api/v1/programs')
+      .send({ patientId: 'patient-1', name: 'Testprogramm', items: [validItem()] });
+
+    const data = mockTx.exerciseProgram.create.mock.calls[0][0].data;
+    expect(data.items.create[0]).toMatchObject({ restSeconds: 30, perSide: false });
+  });
+
+  it('übernimmt restSeconds (auch 0) und perSide der Therapeut:in', async () => {
+    const res = await request(app)
+      .post('/api/v1/programs')
+      .send({ patientId: 'patient-1', name: 'Testprogramm', items: [validItem({ restSeconds: 0, perSide: true })] });
+
+    expect(res.status).toBe(201);
+    const data = mockTx.exerciseProgram.create.mock.calls[0][0].data;
+    expect(data.items.create[0]).toMatchObject({ restSeconds: 0, perSide: true });
   });
 
   it('akzeptiert therapistNote mit genau 1000 Zeichen und holdSeconds = null', async () => {

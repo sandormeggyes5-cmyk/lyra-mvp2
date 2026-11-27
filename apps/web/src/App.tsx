@@ -12,6 +12,7 @@ import { PracticeContentPage } from './pages/PracticeContentPage.tsx';
 import { HelpPage } from './pages/HelpPage.tsx';
 import { ReportProblemPage } from './pages/ReportProblemPage.tsx';
 import { SupportInboxPage } from './pages/SupportInboxPage.tsx';
+import { AvatarReviewPage } from './pages/AvatarReviewPage.tsx';
 import { Spinner } from './components/ui/Spinner.tsx';
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -58,6 +59,7 @@ function AppRoutes() {
       <Route path="/patients/:patientId/programs/new" element={<ProtectedRoute><ProgramBuilderPage mode="create" /></ProtectedRoute>} />
       <Route path="/programs/:programId/edit" element={<ProtectedRoute><ProgramBuilderPage mode="edit" /></ProtectedRoute>} />
       <Route path="/exercises" element={<AdminRoute><ExerciseLibraryPage /></AdminRoute>} />
+      <Route path="/avatar-pruefung" element={<AdminRoute><AvatarReviewPage /></AdminRoute>} />
       <Route path="/vorlagen" element={<ProtectedRoute><PracticeContentPage /></ProtectedRoute>} />
       <Route path="/hilfe" element={<ProtectedRoute><HelpPage /></ProtectedRoute>} />
       <Route path="/hilfe/problem-melden" element={<ProtectedRoute><ReportProblemPage /></ProtectedRoute>} />

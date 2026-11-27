@@ -296,6 +296,11 @@ model ProgramExercise {
   holdSeconds      Int?
   frequencyPerWeek Int
   order            Int
+  // Pause zwischen zwei Sätzen im Workout-Modus (Sekunden). Standard 30 s,
+  // von der Therapeut:in pro Übung änderbar.
+  restSeconds      Int                         @default(30)
+  // Einseitige Übung: Wiederholungen gelten pro Seite (links, dann rechts).
+  perSide          Boolean                     @default(false)
   // Freie Anmerkung des Therapeuten zu dieser Übung für diesen Patienten.
   therapistNote    String?
   adaptations      ProgramExerciseAdaptation[]
