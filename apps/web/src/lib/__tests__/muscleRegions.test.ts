@@ -59,9 +59,9 @@ describe('muscleRegions — Vollständigkeit des Mappings', () => {
     }
   });
 
-  it('hat 18 Regionen (9 vorne + 9 hinten) — front-hipflexor entfernt, front-obliques + back-lowerback neu', () => {
+  it('hat 20 Regionen (11 vorne + 9 hinten) — inkl. Bizeps und Unterarm vorne', () => {
     const ids = Object.keys(MUSCLE_REGIONS);
-    expect(ids).toHaveLength(18);
+    expect(ids).toHaveLength(20);
     expect(ids).not.toContain('front-hipflexor');
     expect(ids).toContain('front-obliques');
     expect(ids).toContain('back-lowerback');

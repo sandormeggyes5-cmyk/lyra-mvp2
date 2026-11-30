@@ -16,6 +16,8 @@ interface Props {
   activeRegion?: RegionId | null;
   onRegionSelect?: (region: RegionId | null) => void;
   className?: string;
+  /** Kleinere Darstellung (z. B. im Programm-Builder neben der Übungsliste) */
+  compact?: boolean;
 }
 
 // Welcher Asset-Slug (aus den übernommenen react-native-body-highlighter-
@@ -26,6 +28,8 @@ const REGION_SLUGS: Record<RegionId, string> = {
   'front-neck': 'neck',
   'front-shoulder': 'deltoids',
   'front-chest': 'chest',
+  'front-biceps': 'biceps',
+  'front-forearm': 'forearm',
   'front-abs': 'abs',
   'front-obliques': 'obliques',
   'front-quad': 'quadriceps',
@@ -56,7 +60,7 @@ function allPaths(data: MusclePathData | undefined): string[] {
   return [...(data.path.common ?? []), ...(data.path.left ?? []), ...(data.path.right ?? [])];
 }
 
-export function MuscleMap({ mode, muscles, activeRegion, onRegionSelect, className = '' }: Props) {
+export function MuscleMap({ mode, muscles, activeRegion, onRegionSelect, className = '', compact = false }: Props) {
   const [view, setView] = useState<MuscleMapView>('front');
   const [gender, setGender] = useState<MuscleMapGender>('male');
   const [visible, setVisible] = useState(true);
@@ -114,33 +118,33 @@ export function MuscleMap({ mode, muscles, activeRegion, onRegionSelect, classNa
 
   return (
     <div className={`flex flex-col gap-3 ${className}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1 self-start rounded-md bg-neutral-100 p-1">
+      <div className={compact ? 'flex flex-col gap-1.5' : 'flex flex-wrap items-center justify-between gap-2'}>
+        <div className={`flex gap-1 rounded-md bg-neutral-100 p-1 ${compact ? 'w-full' : 'self-start'}`}>
           {(['front', 'back'] as MuscleMapView[]).map((v) => (
             <button
               key={v}
               type="button"
               onClick={() => setView(v)}
               aria-pressed={view === v}
-              className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
+              className={`rounded py-1 text-xs font-medium transition-colors ${compact ? 'flex-1 px-0.5 text-[11px]' : 'px-3'} ${
                 view === v
                   ? 'bg-white text-primary-700 shadow-sm'
                   : 'text-neutral-500 hover:text-neutral-700'
               }`}
             >
-              {v === 'front' ? 'Vorderseite' : 'Rückseite'}
+              {v === 'front' ? (compact ? 'Vorne' : 'Vorderseite') : (compact ? 'Hinten' : 'Rückseite')}
             </button>
           ))}
         </div>
 
-        <div className="flex gap-1 self-start rounded-md bg-neutral-100 p-1">
+        <div className={`flex gap-1 rounded-md bg-neutral-100 p-1 ${compact ? 'w-full' : 'self-start'}`}>
           {(['male', 'female'] as MuscleMapGender[]).map((g) => (
             <button
               key={g}
               type="button"
               onClick={() => setGender(g)}
               aria-pressed={gender === g}
-              className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
+              className={`rounded py-1 text-xs font-medium transition-colors ${compact ? 'flex-1 px-0.5 text-[11px]' : 'px-3'} ${
                 gender === g
                   ? 'bg-white text-primary-700 shadow-sm'
                   : 'text-neutral-500 hover:text-neutral-700'
@@ -154,7 +158,7 @@ export function MuscleMap({ mode, muscles, activeRegion, onRegionSelect, classNa
 
       <svg
         viewBox={viewBox}
-        className={`h-80 sm:h-[28rem] max-w-full w-auto mx-auto motion-safe:transition-opacity motion-safe:duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
+        className={`${compact ? 'h-[21.5rem] xl:h-[25rem]' : 'h-80 sm:h-[28rem]'} max-w-full w-auto mx-auto motion-safe:transition-opacity motion-safe:duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
         role="img"
         aria-label={`Körperkarte, ${view === 'front' ? 'Vorderseite' : 'Rückseite'}, ${gender === 'male' ? 'männlich' : 'weiblich'}`}
       >
@@ -203,7 +207,7 @@ export function MuscleMap({ mode, muscles, activeRegion, onRegionSelect, classNa
       </svg>
 
       {mode === 'interactive' && (
-        <div className="flex items-center justify-between gap-2 text-xs">
+        <div className={`text-xs ${compact ? 'flex flex-col items-start gap-1' : 'flex items-center justify-between gap-2'}`}>
           <span className="text-neutral-500">
             {activeRegion ? `Gefiltert: ${MUSCLE_REGIONS[activeRegion].labelDe}` : 'Keine Region ausgewählt'}
           </span>

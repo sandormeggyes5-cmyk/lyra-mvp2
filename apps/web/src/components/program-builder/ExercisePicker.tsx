@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../api/client.ts';
 import type { Exercise } from '../../types.ts';
 import { Button } from '../ui/Button.tsx';
@@ -19,10 +19,10 @@ const DIFFICULTIES = [1, 2, 3, 4, 5];
 // bricht der native Select-Look aus dem sonst konsistenten Formular-Stil aus.
 function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <div className="relative">
+    <div className="relative min-w-0">
       <select
         {...props}
-        className="appearance-none rounded-md border border-neutral-300 pl-3 pr-8 py-2 text-body-sm text-neutral-900 outline-none focus:ring-2 focus:ring-primary-500 bg-white"
+        className="w-full truncate appearance-none rounded-md border border-neutral-300 pl-3 pr-8 py-2 text-body-sm text-neutral-900 outline-none focus:ring-2 focus:ring-primary-500 bg-white"
       />
       <svg aria-hidden="true" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
@@ -39,6 +39,8 @@ export function ExercisePicker({ addedExerciseIds, onAdd }: Props) {
   const [includeUnvalidated, setIncludeUnvalidated] = useState(false);
   const [activeRegion, setActiveRegion] = useState<RegionId | null>(null);
   const [search, setSearch] = useState('');
+  const [mapOpen, setMapOpen] = useState(true);
+  const listRef = useRef<HTMLDivElement>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -74,6 +76,13 @@ export function ExercisePicker({ addedExerciseIds, onAdd }: Props) {
       .filter((ex) => !searchLower || ex.nameDe.toLowerCase().includes(searchLower));
   }, [exercises, activeRegion, searchLower]);
 
+  // Nach der Muskelauswahl die Liste nach oben setzen – die Treffer sollen
+  // sofort sichtbar sein, nicht irgendwo unterhalb.
+  function selectRegion(region: RegionId | null) {
+    setActiveRegion(region);
+    listRef.current?.scrollTo({ top: 0 });
+  }
+
   // Neue praxiseigene Übung: Liste neu laden und — wenn schon freigegeben —
   // direkt ins Programm übernehmen. Ungeprüfte wären ohnehin nicht
   // verordenbar; sie erscheinen über "Ungeprüfte anzeigen".
@@ -86,12 +95,30 @@ export function ExercisePicker({ addedExerciseIds, onAdd }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      {/* Karte bleibt beim Scrollen oben stehen, die Liste läuft darunter weg. */}
-      <div className="sticky top-16 z-10 bg-white pt-3 pb-3 border-b border-neutral-100">
-        <MuscleMap mode="interactive" activeRegion={activeRegion} onRegionSelect={setActiveRegion} />
+    <div className="flex flex-col gap-3 lg:h-full lg:min-h-0 lg:grid lg:grid-cols-[196px_minmax(0,1fr)] xl:grid-cols-[230px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-4">
+      {/* Kompakte, einklappbare Karte – auf breiten Bildschirmen links neben
+          der Liste. Die Übungsliste hat einen eigenen Scrollbereich, damit
+          immer mehrere Übungen gleichzeitig sichtbar sind. */}
+      <div className="flex-shrink-0 border-b border-neutral-100 pb-3 lg:border-b-0 lg:border-r lg:pr-3 lg:pb-0 lg:overflow-y-auto">
+        <button
+          type="button"
+          onClick={() => setMapOpen((v) => !v)}
+          aria-expanded={mapOpen}
+          className="w-full flex flex-wrap items-center justify-between gap-x-2 text-xs font-medium text-neutral-600 hover:text-neutral-800 mb-2"
+        >
+          <span>Muskelkarte</span>
+          <span className="text-primary-700">{mapOpen ? 'Ausblenden' : 'Einblenden'}</span>
+        </button>
+        {mapOpen ? (
+          <MuscleMap mode="interactive" compact activeRegion={activeRegion} onRegionSelect={selectRegion} />
+        ) : activeRegion ? (
+          <button type="button" onClick={() => selectRegion(null)} className="text-xs font-medium text-primary-700 underline">
+            Muskelauswahl zurücksetzen
+          </button>
+        ) : null}
       </div>
 
+      <div className="flex flex-col gap-3 lg:flex-1 lg:min-h-0">
       <div className="flex items-center gap-2">
         <input
           type="search"
@@ -109,20 +136,20 @@ export function ExercisePicker({ addedExerciseIds, onAdd }: Props) {
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-2 items-center gap-2">
         <Select aria-label="Körperregion filtern" value={bodyRegion} onChange={(e) => setBodyRegion(e.target.value)}>
-          <option value="">Alle Körperregionen</option>
+          <option value="">Region: alle</option>
           {bodyRegions.map((r) => (
             <option key={r} value={r}>{r}</option>
           ))}
         </Select>
         <Select aria-label="Schwierigkeit filtern" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
-          <option value="">Alle Schwierigkeiten</option>
+          <option value="">Stufe: alle</option>
           {DIFFICULTIES.map((d) => (
             <option key={d} value={d}>{d}</option>
           ))}
         </Select>
-        <label className="flex items-center gap-1.5 text-xs text-neutral-600 ml-auto cursor-pointer">
+        <label className="col-span-2 flex items-center gap-1.5 text-xs text-neutral-600 cursor-pointer">
           <input
             type="checkbox"
             checked={includeUnvalidated}
@@ -137,6 +164,11 @@ export function ExercisePicker({ addedExerciseIds, onAdd }: Props) {
       {error && <p role="alert" aria-live="polite" className="text-body-sm text-danger">{error}</p>}
 
       {!loading && !error && (
+        <div ref={listRef} className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:-mr-2 lg:pr-2 overscroll-contain">
+        <p className="sticky top-0 z-[1] bg-white pb-2 text-xs font-medium text-neutral-500">
+          {visibleExercises.length} Übung{visibleExercises.length !== 1 ? 'en' : ''}
+          {activeRegion || searchLower || bodyRegion || difficulty ? ' gefunden' : ''}
+        </p>
         <ul className="flex flex-col gap-1.5">
           {visibleExercises.map((ex) => {
             const added = addedExerciseIds.includes(ex.id);
@@ -225,7 +257,9 @@ export function ExercisePicker({ addedExerciseIds, onAdd }: Props) {
             </li>
           )}
         </ul>
+        </div>
       )}
+      </div>
 
       {showCreate && (
         <CustomExerciseDialog
