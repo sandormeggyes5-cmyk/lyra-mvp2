@@ -4,6 +4,8 @@ import { PainScale } from '../PainScale.tsx';
 import { avatarTiming, clipTimeFor, repSeconds, type AvatarTiming } from '../../lib/avatarTiming.ts';
 import { buildTimeline, estimatedSeconds, repProgress, type Step, type Tempo, type WorkoutExercise } from '../../lib/workout/timeline.ts';
 import { WorkoutAudio, availableMusic, MUSIC_LABELS, type MusicChoice } from '../../lib/workout/audio.ts';
+import { KameraFenster } from '../live/KameraFenster.tsx';
+import { isLiveKorrekturEnabled } from '../../lib/live/flag.ts';
 
 // Workout-Modus: spielt das Programm wie ein Mitmach-Video ab – exakt mit den
 // Sätzen, Wiederholungen, Haltezeiten, Pausen und Seiten, die die Therapeut:in
@@ -69,6 +71,11 @@ export function WorkoutPlayer({ programName, items, onLog, onClose }: Props) {
   const [logError, setLogError] = useState('');
   const [logged, setLogged] = useState<string[]>([]);
   const [confirmStop, setConfirmStop] = useState(false);
+  // Live-Korrektur: Kamera läuft als kleines Fenster neben dem Avatar mit
+  const liveVerfuegbar = isLiveKorrekturEnabled();
+  const [kameraAn, setKameraAn] = useState(liveVerfuegbar);
+  const [kameraStart, setKameraStart] = useState(0);
+  const sageKorrektur = useCallback((text: string) => audio.current?.say(text), []);
 
   const steps = useMemo(() => buildTimeline(prepared.exercises, tempo), [prepared, tempo]);
   const audio = useRef<WorkoutAudio | null>(null);
@@ -151,6 +158,7 @@ export function WorkoutPlayer({ programName, items, onLog, onClose }: Props) {
     } catch {
       // Bildschirm-Sperre nicht verfügbar – kein Problem
     }
+    if (liveVerfuegbar && kameraAn) setKameraStart((n) => n + 1);
     goTo(0);
     setPhase('running');
   }
@@ -233,6 +241,15 @@ export function WorkoutPlayer({ programName, items, onLog, onClose }: Props) {
             <input type="checkbox" checked={voiceOn} onChange={(e) => setVoiceOn(e.target.checked)} className="h-5 w-5 accent-accent-500" />
             Sprachansagen („Noch drei“, „Halten“, „Pause“)
           </label>
+          {liveVerfuegbar && (
+            <label className="flex items-start gap-3 text-body-sm">
+              <input type="checkbox" checked={kameraAn} onChange={(e) => setKameraAn(e.target.checked)} className="h-5 w-5 mt-0.5 accent-accent-500" />
+              <span>
+                Live-Korrektur mit Kamera
+                <span className="block text-xs text-primary-100 mt-0.5">Du siehst dich klein neben dem Avatar, die App prüft deine Haltung. Das Bild bleibt auf deinem Gerät.</span>
+              </span>
+            </label>
+          )}
 
           <p className="text-xs text-primary-100 leading-relaxed">
             Bei Schmerzen sofort aufhören. Nach jeder Übung fragen wir kurz nach, wie es sich anfühlt.
@@ -304,6 +321,14 @@ export function WorkoutPlayer({ programName, items, onLog, onClose }: Props) {
           <div className="h-full flex items-center justify-center text-neutral-500 text-body-sm px-6 text-center">{ex.name}</div>
         )}
         <StepOverlay step={step} t={t} ex={ex} />
+        {liveVerfuegbar && kameraAn && (
+          <KameraFenster
+            exerciseName={ex.name}
+            bewerten={step.kind === 'rep' && !paused}
+            sage={sageKorrektur}
+            startSignal={kameraStart}
+          />
+        )}
       </div>
 
       {step.kind === 'pain' ? (
