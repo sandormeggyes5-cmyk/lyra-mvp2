@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource/geist-mono": "^5.3.0",
     "@fontsource/inter": "^5.3.0",
+    "@mediapipe/tasks-vision": "^1.0.1",
     "@physiopilot/shared": "*",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

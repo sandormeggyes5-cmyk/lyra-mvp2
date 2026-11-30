@@ -8,6 +8,8 @@ import { MuscleMap } from '../components/MuscleMap.tsx';
 import { KaiMark } from '../components/ui/BrandMarks.tsx';
 import { PainScale } from '../components/PainScale.tsx';
 import { WorkoutPlayer, type WorkoutItem } from '../components/workout/WorkoutPlayer.tsx';
+import { LiveKorrektur, hatFormpruefung } from '../components/live/LiveKorrektur.tsx';
+import { isLiveKorrekturEnabled } from '../lib/live/flag.ts';
 import { collectTechInfo } from '../lib/support.ts';
 
 // Prototyp (siehe Plan "3D-Avatar-Varianten — Prototyp Kniebeuge"): eine
@@ -166,6 +168,8 @@ function ProgramCard({ program, token, streak, onLogged }: {
   const [painLevel, setPainLevel] = useState<number | null>(null);
   const [note, setNote] = useState('');
   const [workoutOpen, setWorkoutOpen] = useState(false);
+  const [liveItem, setLiveItem] = useState<WorkoutItem | null>(null);
+  const liveEnabled = isLiveKorrekturEnabled();
 
   const workoutItems: WorkoutItem[] = program.items.map((i) => ({
     exerciseId: i.exercise.id,
@@ -312,6 +316,10 @@ function ProgramCard({ program, token, streak, onLogged }: {
         />
       )}
 
+      {liveItem && (
+        <LiveKorrektur item={liveItem} onLog={logFromWorkout} onClose={() => setLiveItem(null)} />
+      )}
+
       {/* Übungsliste */}
       {open && (
         <div className="border-t border-neutral-100">
@@ -321,7 +329,7 @@ function ProgramCard({ program, token, streak, onLogged }: {
             </p>
           )}
           <ul className="divide-y divide-neutral-100">
-            {program.items.map((item) => {
+            {program.items.map((item, index) => {
               const done = doneIds.has(item.exercise.id);
               return (
               <li key={item.id} className="px-5 py-3">
@@ -356,6 +364,21 @@ function ProgramCard({ program, token, streak, onLogged }: {
                   </p>
                 )}
                 <ExerciseAvatar3D exerciseName={item.exercise.nameDe} preferredVariant={preferredAvatarVariant(item.adaptations)} />
+                {liveEnabled && (
+                  <button
+                    type="button"
+                    onClick={() => setLiveItem(workoutItems[index])}
+                    className="mt-3 w-full min-h-[44px] rounded-lg border border-primary-200 bg-primary-50 text-primary-700 font-medium text-body-sm flex items-center justify-center gap-2 hover:bg-primary-100"
+                  >
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M15 10l5.5-3v10L15 14M4 6h10a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2z" />
+                    </svg>
+                    Live-Korrektur mit Kamera
+                    <span className="text-xs font-normal text-primary-600">
+                      {hatFormpruefung(item.exercise.nameDe) ? '· zählt & korrigiert' : '· Spiegel-Modus'}
+                    </span>
+                  </button>
+                )}
                 <MuscleMap mode="display" muscles={item.exercise.muscleGroups} className="mt-3" />
 
                 {item.adaptations.length > 0 && (

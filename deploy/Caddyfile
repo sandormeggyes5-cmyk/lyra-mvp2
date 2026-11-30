@@ -9,6 +9,11 @@
 		X-Frame-Options "DENY"
 		# Patienten-Links enthalten ein Token in der URL – nie als Referrer weitergeben
 		Referrer-Policy "no-referrer"
+		# Browser darf Daten nur an den eigenen Server schicken (u. a. blockiert
+		# das die Nutzungsstatistik, die MediaPipe sonst an Google sendet)
+		Content-Security-Policy "connect-src 'self' blob: data:"
+		# Kamera nur für die eigene Seite (Live-Korrektur), Mikrofon/Ort nie
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
 		-Server
 	}
 
