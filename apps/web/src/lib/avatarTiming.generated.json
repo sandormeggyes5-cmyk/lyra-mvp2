@@ -878,5 +878,16 @@
     "holdEnd": 0.61,
     "confidence": 0.87,
     "motion": 0.007
+  },
+  "bicep-curl": {
+    "label": "Bizeps-Curl mit Theraband",
+    "path": "/avatars/bicep-curl.fbx",
+    "duration": 5.867,
+    "reps": 1,
+    "holdAt": 0.22,
+    "holdStart": 0.16,
+    "holdEnd": 0.23,
+    "confidence": 0,
+    "motion": 0.254
   }
 }

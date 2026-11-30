@@ -5,6 +5,7 @@
 //
 // Aufruf (Vite-Dev-Server muss laufen, z. B. auf Port 5199):
 //   node scripts/measure-avatars.cjs http://localhost:5199
+//   node scripts/measure-avatars.cjs http://localhost:5199 bicep-curl   (nur diese Schlüssel, Rest bleibt)
 // Ergebnis: src/lib/avatarTiming.generated.json – danach auf /avatar-pruefung kontrollieren.
 const fs = require('fs');
 const path = require('path');
@@ -24,6 +25,9 @@ for (const m of src.matchAll(blockRe)) {
   if (vm) exercises.push({ key, label, path: vm[1] });
 }
 if (exercises.length === 0) throw new Error('Keine Übungen gefunden – Regex prüfen');
+const only = process.argv[3] ? new Set(process.argv[3].split(',')) : null;
+const todo = only ? exercises.filter((e) => only.has(e.key)) : exercises;
+if (only && todo.length !== only.size) throw new Error('Unbekannter Schlüssel in ' + process.argv[3]);
 
 const loaderUrl = `${base}/@fs${repoRoot}/node_modules/three/examples/jsm/loaders/FBXLoader.js`;
 const threeUrl = `${base}/@fs${repoRoot}/node_modules/three/build/three.module.js`;
@@ -33,7 +37,7 @@ const threeUrl = `${base}/@fs${repoRoot}/node_modules/three/build/three.module.j
   const page = await browser.newPage();
   await page.goto(base);
   const results = {};
-  for (const ex of exercises) {
+  for (const ex of todo) {
     const r = await page.evaluate(async ({ ex, loaderUrl, threeUrl }) => {
       const THREE = await import(threeUrl);
       const { FBXLoader } = await import(loaderUrl);
@@ -103,6 +107,7 @@ const threeUrl = `${base}/@fs${repoRoot}/node_modules/three/build/three.module.j
   }
   await browser.close();
   const out = path.join(root, 'src/lib/avatarTiming.generated.json');
-  fs.writeFileSync(out, JSON.stringify(results, null, 2) + '\n');
+  const merged = only ? { ...JSON.parse(fs.readFileSync(out, 'utf8')), ...results } : results;
+  fs.writeFileSync(out, JSON.stringify(merged, null, 2) + '\n');
   console.log(`\n${Object.keys(results).length} Übungen → ${out}`);
 })();
