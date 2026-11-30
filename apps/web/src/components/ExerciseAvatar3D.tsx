@@ -65,6 +65,7 @@ type BlenderExerciseKey =
   | 'quadruped-rock'
   | 'sumo-squat'
   | 'standing-hip-abduction'
+  | 'bicep-curl'
   | 'single-leg-stance'
   | 'single-leg-stance-head-turn'
   | 'toe-raise'
@@ -482,6 +483,14 @@ const EXERCISES: Record<ExerciseKey, ExerciseConfig> = {
     cameraTarget: [0, 85, 0],
     tips: ['Gewicht aufs Standbein, Knie locker', 'Gestrecktes Bein seitlich wegführen, Fußspitze zeigt nach vorn', 'Becken bleibt waagerecht, Oberkörper aufrecht'],
     variants: { standard: '/avatars/standing-hip-abduction.fbx' },
+    defaultVariant: 'standard',
+  },
+  'bicep-curl': {
+    label: 'Bizeps-Curl mit Theraband',
+    cameraPos: [45, 128, 240],
+    cameraTarget: [0, 100, 0],
+    tips: ['Ellenbogen bleiben eng am Körper', 'Abwechselnd einen Unterarm langsam bis vor die Schulter beugen', 'Kontrolliert absenken, nicht mit dem Oberkörper Schwung holen'],
+    variants: { standard: '/avatars/bicep-curl.fbx' },
     defaultVariant: 'standard',
   },
   'single-leg-stance': {
@@ -959,6 +968,7 @@ const EXERCISE_NAME_TO_KEY: Record<string, ExerciseKey> = {
   'Beckenschaukel im Vierfüßler': 'quadruped-rock',
   'Sumo-Kniebeuge': 'sumo-squat',
   'Hüftabduktion im Stand': 'standing-hip-abduction',
+  'Bizeps-Curl mit Theraband': 'bicep-curl',
   'Einbeinstand': 'single-leg-stance',
   'Einbeinstand mit Kopfdrehung': 'single-leg-stance-head-turn',
   'Zehenheben (Toe Raise)': 'toe-raise',

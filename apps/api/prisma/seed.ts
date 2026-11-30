@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { ADDITIONAL_EXERCISES } from './exercises-additions.js';
 
 const prisma = new PrismaClient();
 
@@ -1406,7 +1407,7 @@ async function seed() {
   await prisma.sessionLog.deleteMany();
   await prisma.exercise.deleteMany();
 
-  await prisma.exercise.createMany({ data: exercises });
+  await prisma.exercise.createMany({ data: [...exercises, ...ADDITIONAL_EXERCISES] });
 
   const count = await prisma.exercise.count();
   console.log(`✓ ${count} Übungen angelegt.`);

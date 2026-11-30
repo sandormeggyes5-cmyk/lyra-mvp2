@@ -13,6 +13,7 @@
     "db:push": "prisma db push",
     "db:seed": "prisma db seed",
     "db:seed-templates": "tsx prisma/seed-templates.ts",
+    "db:add-exercises": "tsx prisma/add-exercises.ts",
     "insights:export": "tsx prisma/insights-export.ts",
     "practice:delete": "tsx prisma/delete-practice.ts",
     "db:seed:adaptations": "tsx prisma/seed-adaptations.ts",
