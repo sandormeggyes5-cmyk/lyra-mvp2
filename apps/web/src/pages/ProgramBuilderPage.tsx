@@ -297,11 +297,14 @@ export function ProgramBuilderPage({ mode }: Props) {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-6 items-start">
         {/* Linke Spalte: Übungsbibliothek */}
-        <div className="bg-white rounded-xl shadow-sm p-5">
-          <h2 className="text-body-sm font-semibold text-neutral-700 mb-3">Übungsbibliothek</h2>
-          <ExercisePicker addedExerciseIds={items.map((i) => i.exerciseId)} onAdd={addExercise} />
+        {/* Auf großen Bildschirmen bildschirmhoch und fest: Karte oben, Liste scrollt darin */}
+        <div className="bg-white rounded-xl shadow-sm p-5 flex flex-col lg:sticky lg:top-20 lg:h-[calc(100vh-6rem)]">
+          <h2 className="text-body-sm font-semibold text-neutral-700 mb-3 flex-shrink-0">Übungsbibliothek</h2>
+          <div className="lg:flex-1 lg:min-h-0">
+            <ExercisePicker addedExerciseIds={items.map((i) => i.exerciseId)} onAdd={addExercise} />
+          </div>
         </div>
 
         {/* Rechte Spalte: Programm-Details */}

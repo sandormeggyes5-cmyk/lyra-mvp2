@@ -19,6 +19,8 @@ export type RegionId =
   | 'front-neck'
   | 'front-shoulder'
   | 'front-chest'
+  | 'front-biceps'
+  | 'front-forearm'
   | 'front-abs'
   | 'front-obliques'
   | 'front-quad'
@@ -42,6 +44,8 @@ export const MUSCLE_REGIONS: Record<RegionId, { labelDe: string; view: MuscleMap
   'front-neck': { labelDe: 'Hals (vorne)', view: 'front' },
   'front-shoulder': { labelDe: 'Schulter (vorne)', view: 'front' },
   'front-chest': { labelDe: 'Brust', view: 'front' },
+  'front-biceps': { labelDe: 'Oberarm (vorne) / Bizeps', view: 'front' },
+  'front-forearm': { labelDe: 'Unterarm', view: 'front' },
   'front-abs': { labelDe: 'Bauch', view: 'front' },
   'front-obliques': { labelDe: 'Seitliche Bauchmuskeln', view: 'front' },
   'front-quad': { labelDe: 'Quadrizeps', view: 'front' },
@@ -71,6 +75,16 @@ export const MUSCLE_TO_REGIONS: Record<string, RegionId[]> = {
   'Deltoideus (anterior)': ['front-shoulder'],
   'Vorderer Deltoideus': ['front-shoulder'],
   'Pectoralis major': ['front-chest'],
+  // Bizeps: in der Reha-Bibliothek bisher ohne eigene Übung – die Region ist
+  // trotzdem anklickbar, damit Praxen danach filtern bzw. eigene Übungen finden.
+  'Biceps brachii': ['front-biceps'],
+  'Bizeps': ['front-biceps'],
+  'Brachialis': ['front-biceps'],
+  'Unterarmmuskulatur': ['front-forearm'],
+  'Unterarm': ['front-forearm'],
+  'Brachioradialis': ['front-forearm'],
+  'Handgelenkbeuger': ['front-forearm'],
+  'Handgelenkstrecker': ['front-forearm'],
   'Rectus abdominis': ['front-abs'],
   'Bauchmuskeln': ['front-abs'],
   'Transversus abdominis': ['front-abs'],
